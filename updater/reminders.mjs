@@ -1,5 +1,5 @@
 // Oktan Hesap Takip — kart son ödeme hatırlatıcısı (GitHub Actions'ta çalışır, telefona bildirim gönderir).
-// Son ödeme gününden 1 gün önce ve son gün bildirim gönderir; son gün ödenmemişse akşam tekrarları (SLOT) vardır.
+// Son ödeme gününden 3 gün önce, 1 gün önce ve son gün bildirim gönderir; son gün ödenmemişse akşam tekrarları (SLOT) vardır.
 // Ortam değişkenleri (GitHub > Settings > Secrets and variables > Actions):
 //   FIREBASE_SERVICE_ACCOUNT  servis hesabı JSON'u (fiyat güncelleyiciyle aynı)
 //   SLOT                      boş = öğlen hatırlatması; '21:00' gibi bir saat = son gün akşam hatırlatması
@@ -31,7 +31,7 @@ const [stSnap, cardSnap, metaRef] = await Promise.all([
 const statements = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 const cards = cardSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 const due = pickDue(statements, cards, today);
-console.log(`İstanbul tarihi ${today} · bugün ${due.today.length}, yarın ${due.tomorrow.length} ödeme${TEST ? ' · DENEME' : ''}${DRY ? ' · DRY_RUN' : ''}`);
+console.log(`İstanbul tarihi ${today} · bugün ${due.today.length}, yarın ${due.tomorrow.length}, 3 gün sonra ${due.soon.length} ödeme${TEST ? ' · DENEME' : ''}${DRY ? ' · DRY_RUN' : ''}`);
 
 if (!TEST) {
   const meta = await metaRef.get();
@@ -39,7 +39,7 @@ if (!TEST) {
 }
 if (SLOT && !due.today.length && !TEST) { console.log(`${SLOT}: bugün son günü olan ödenmemiş ekstre yok; bildirim gönderilmedi.`); process.exit(0); }
 const push = buildPush(due, { test: TEST, late: SLOT });
-if (!push) { console.log('Bugün ya da yarın son ödemesi olan ödenmemiş ekstre yok; bildirim gönderilmedi.'); process.exit(0); }
+if (!push) { console.log('Bugün, yarın ya da 3 gün sonra son ödemesi olan ödenmemiş ekstre yok; bildirim gönderilmedi.'); process.exit(0); }
 
 if (DRY) { console.log('[DRY]', push.title, '\n' + push.body); process.exit(0); }
 

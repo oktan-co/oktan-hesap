@@ -1,6 +1,6 @@
 name: Son ödeme hatırlatması
 # Her gün 11:55 (İstanbul) civarı çalışır; GitHub zamanlamayı birkaç dakika geciktirebilir.
-# Son ödeme gününden 1 gün önce ve son gün telefona bildirim gönderir.
+# Son ödeme gününden 3 gün önce, 1 gün önce ve son gün telefona bildirim gönderir.
 # Elle çalıştırınca ("Run workflow") deneme bildirimi gönderir.
 on:
   schedule: [{cron: "55 8 * * *"}]

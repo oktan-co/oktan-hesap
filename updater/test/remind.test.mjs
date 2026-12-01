@@ -98,3 +98,16 @@ test('bildirim: akşam hatırlatması yalnızca bugünü anlatır', () => {
   assert.doesNotMatch(p.body, /Yarın/);
   assert.equal(buildPush(pickDue([st[0]], cards, '2026-10-20'), { late: '22:00' }), null);
 });
+
+test('bildirim: 3 gün önce uyarısı; yarınki varsa gövdeye eklenir, akşam tekrarında yoktur', () => {
+  const x = { cardId: 'c1', due: '2026-10-23', amount: 10, paid: false };
+  const p = buildPush(pickDue([x], cards, '2026-10-20'), {});
+  assert.equal(p.title, `📅 3 GÜN KALDI: Emre Akbank ${money(10)}`);
+  assert.equal(p.urgent, false);
+  const q = buildPush(pickDue([x, st[0]], cards, '2026-10-20'), {});
+  assert.match(q.title, /^⚠️ YARIN SON GÜN/);
+  assert.match(q.body, /3 gün sonra son gün: Emre Akbank/);
+  assert.equal(buildPush(pickDue([x], cards, '2026-10-20'), { late: '21:00' }), null);
+  assert.equal(buildPush(pickDue([x], cards, '2026-10-19'), {}), null);
+  assert.equal(buildPush(pickDue([{ ...x, paid: true }], cards, '2026-10-20'), {}), null);
+});

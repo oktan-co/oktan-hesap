@@ -7,9 +7,9 @@ export const daysLeft = (iso, from) => Math.round((Date.parse(iso + 'T12:00:00Z'
 export const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Ödenmemiş ekstreleri bugün / yarın son ödemeli olarak ayırır; test için yaklaşanları da verir. Silinmiş karta ait ekstreler atlanır. */
+/** Ödenmemiş ekstreleri bugün / yarın / 3 gün sonra son ödemeli olarak ayırır; test için yaklaşanları da verir. Silinmiş karta ait ekstreler atlanır. */
 export function pickDue(statements, cards, today) {
-  const tomorrow = addDaysIso(today, 1);
+  const tomorrow = addDaysIso(today, 1), in3 = addDaysIso(today, 3);
   const name = id => (cards.find(c => c.id === id) || {}).name;
   const open = statements
     .filter(s => !s.paid && s.due && (s.amount > 0 || s.pending) && cards.some(c => c.id === s.cardId))
@@ -19,6 +19,7 @@ export function pickDue(statements, cards, today) {
     date: today,
     today: open.filter(s => s.due === today),
     tomorrow: open.filter(s => s.due === tomorrow),
+    soon: open.filter(s => s.due === in3),
     upcoming: open.filter(s => s.due >= today).slice(0, 5),
   };
 }
@@ -101,17 +102,24 @@ ${appUrl ? `<tr><td style="padding:2px 0 4px"><a href="${esc(appUrl)}" style="di
 export function buildPush(due, { test = false, late = '' } = {}) {
   const LT = late ? lateTone(late) : null;
   let today = due.today, tomorrow = LT ? [] : due.tomorrow;
+  const soon = LT ? [] : due.soon || [];
   if (test && LT && !today.length && due.upcoming.length) today = due.upcoming.filter(x => x.due === due.upcoming[0].due);
   const row = s => `${s.card}: ${amt(s)}`;
+  const soonLine = () => '3 gün sonra son gün: ' + soon.map(row).join(', ');
   let title = '', body = [];
   if (today.length) {
     title = headline(today, LT || tone(0)) + (tomorrow.length ? ` · yarın ${tomorrow.length} kart daha` : '');
     if (today.length > 1) body.push(...today.map(s => '• ' + row(s)));
     if (LT) body.push(LT.sub);
     if (tomorrow.length) body.push('Yarın son gün: ' + tomorrow.map(row).join(', '));
+    if (soon.length) body.push(soonLine());
   } else if (tomorrow.length) {
     title = headline(tomorrow, tone(1));
     if (tomorrow.length > 1) body.push(...tomorrow.map(s => '• ' + row(s)));
+    if (soon.length) body.push(soonLine());
+  } else if (soon.length) {
+    title = headline(soon, tone(3));
+    if (soon.length > 1) body.push(...soon.map(s => '• ' + row(s)));
   } else if (test) {
     title = due.upcoming.length ? `${due.upcoming.length} yaklaşan ödeme` : 'Bildirimler çalışıyor';
     body.push(...(due.upcoming.length ? due.upcoming.map(s => `• ${row(s)} · ${whenTxt(daysLeft(s.due, due.date))}`) : ['Yaklaşan ödenmemiş ekstre yok.']));

@@ -141,6 +141,7 @@ form.box{display:grid;gap:12px;padding:14px 16px}
 .del{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;font-size:13px}
 .del:hover{color:var(--neg);background:var(--sunk)}
 .chk{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.what small.shiftn{display:block;white-space:normal;color:var(--gold)}
 .row.due{background:color-mix(in srgb,var(--gold) 12%,transparent)}
 .row.late{background:color-mix(in srgb,var(--neg) 12%,transparent)}
 .mini{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 9px;font-size:12.5px;cursor:pointer;color:var(--accent);font-weight:600}
@@ -886,7 +887,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
     </div>
     <div class="ktiles" id="cardList"></div>
-    <details class="howto"><summary>Nasıl çalışır?</summary><p class="hint">Kutucuğu işaretleyince ekstre ödenmiş sayılır: tutar bakiyeden düşer ve kartın bir sonraki ayki ekstresi, son ödeme gününe göre kendiliğinden açılır. Ekstre gelince tutarını yazman yeterli.</p></details>
+    <details class="howto"><summary>Nasıl çalışır?</summary><p class="hint">Kutucuğu işaretleyince ekstre ödenmiş sayılır: tutar bakiyeden düşer ve kartın bir sonraki ayki ekstresi, son ödeme gününe göre kendiliğinden açılır; o gün hafta sonu ya da resmi tatilse sonraki iş gününe kaydırılır. Ekstre gelince tutarını yazman yeterli.</p></details>
     <details class="fold"><summary>Borç / ekstre ekle</summary>
       <form class="inner" id="stForm">
         <div class="grid">
@@ -920,7 +921,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <form class="inner" id="cardForm">
         <div class="grid">
           <label class="f"><span>Kart adı</span><input id="cName" placeholder="ör. Emre Yapı Kredi" required maxlength="40"></label>
-          <label class="f"><span>Son ödeme günü (ayın kaçı)</span><input id="cDay" class="num" inputmode="numeric" placeholder="20" required></label>
+          <label class="f"><span>Son ödeme günü (ayın kaçı, asıl gün)</span><input id="cDay" class="num" inputmode="numeric" placeholder="20" required></label>
           <label class="f"><span>Limit (₺, isteğe bağlı)</span><input id="cLimit" class="num" inputmode="decimal" placeholder="0,00"></label>
           <label class="f"><span>Şu anki ekstre borcu (₺)</span><input id="cDebt" class="num" inputmode="decimal" placeholder="0,00"></label>
         </div>
@@ -1142,7 +1143,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <div class="msg" id="ghMsg"></div>
     </form>
     <div class="box setf" data-setpane="bil" hidden>
-      <p class="hint">Kart son ödeme günü yaklaşınca telefonuna bildirim gelir: son ödemeden 1 gün önce ve son gün öğlen 12 civarı; hâlâ ödenmemişse son gün akşam 21:00, 22:00, 23:00 ve 23:30'da. Ekstreyi uygulamada ödendi diye işaretlersen o ekstre için bildirim kesilir.</p>
+      <p class="hint">Kart son ödeme günü yaklaşınca telefonuna bildirim gelir: son ödemeden 3 gün önce, 1 gün önce ve son gün öğlen 12 civarı; hâlâ ödenmemişse son gün akşam 21:00, 22:00, 23:00 ve 23:30'da. Ekstreyi uygulamada ödendi diye işaretlersen o ekstre için bildirim kesilir.</p>
       <p class="hint" id="ntInfo"></p>
       <div class="refrow"><button class="btn" type="button" id="ntOn">Bildirimleri aç</button> <button class="btn ghost" type="button" id="ntTest" hidden>Deneme bildirimi</button></div>
       <div class="msg" id="ntMsg"></div>
@@ -1162,7 +1163,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 81 · 1 Ara 12:25</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 82 · 1 Ara 12:52</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1266,6 +1267,28 @@ function applyCats(){const raw=S.settings.spGroups;const key=JSON.stringify(Arra
   renderCatEditor()}
 function ownOpts(sel){return '<option value="">Benim</option>'+[...NOT_MINE].map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('')}
 const cardsOnly=()=>S.cards.filter(c=>c.kind!=='loan'); // krediler 'cards' koleksiyonunda kind:'loan' ile durur; harcama ödeme seçeneklerinde görünmez
+/* ---------- son ödeme tarihi: hafta sonu ya da resmi tatile denk gelirse sonraki iş günü ----------
+   Ekstrede "due" gerçek son gün (kaydırılmış), "base" ise kartın asıl günüdür. */
+const HOL_FIX=['01-01','04-23','05-01','05-19','07-15','08-30','10-29'];
+const HOL_DIN={'2026':['03-20','03-21','03-22','05-27','05-28','05-29','05-30'],'2027':['03-09','03-10','03-11','05-16','05-17','05-18','05-19']}; // dini bayramlar (Diyanet takvimi); yeni yıl eklenince buraya yaz
+const isoAdd=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+function holName(iso){const d=new Date(iso+'T00:00:00Z'),w=d.getUTCDay();if(w===0||w===6)return 'hafta sonu';
+  const md=iso.slice(5);if(HOL_FIX.includes(md)||(HOL_DIN[iso.slice(0,4)]||[]).includes(md))return 'resmi tatil';return ''}
+function dueFromCut(cut,gap){let raw=isoAdd(cut,gap),d=raw,why='';while(holName(d)){why=why||holName(d);d=isoAdd(d,1)}return {raw,due:d,moved:d!==raw,why}}
+const bizDay=iso=>{while(holName(iso))iso=isoAdd(iso,1);return iso};
+const monthAdd=(ym,n)=>{const d=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1+n,1));return d.toISOString().slice(0,7)};
+const dayIn=(ym,day)=>ym+'-'+String(Math.min(day,new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7),0)).getUTCDate())).padStart(2,'0');
+const isShifted=x=>!!(x.base&&x.due&&x.base!==x.due&&bizDay(x.base)===x.due);
+/* Ekstrenin ait olduğu dönemin asıl günü. Kaydırma ay atlatsa da (31'i → ertesi ayın 2'si) dönem karışmaz. */
+function cycleBase(x,day){if(x.base&&bizDay(x.base)===x.due)return x.base;if(!(day>=1))return x.due;
+  const gap=b=>Math.abs(new Date(b)-new Date(x.due)),m=x.due.slice(0,7);
+  return [0,-1,1].map(n=>dayIn(monthAdd(m,n),day)).reduce((a,b)=>gap(b)<gap(a)?b:a)}
+function nextDue(x,day){const base=dayIn(monthAdd(cycleBase(x,day).slice(0,7),1),day);return {base,due:bizDay(base)}}
+/* Yeni kart/kredi için bugünden sonraki ilk son ödeme */
+function firstDue(day,td){for(let n=-1;;n++){const base=dayIn(monthAdd(td.slice(0,7),n),day),due=bizDay(base);if(due>=td)return {base,due}}}
+/* Tarih, kartın gününden kendiliğinden mi üretilmiş? (elle girilen ve kesim tarihinden hesaplananlar hariç) */
+function autoBase(x,day){if(x.manual||x.cut||!('pending' in x)||!x.due||!(day>=1))return '';
+  const b=cycleBase(x,day);return b===dayIn(b.slice(0,7),day)&&(x.due===b||x.due===bizDay(b))?b:''}
 const S={pstat:{},ai:{},sp:[],tx:[],cards:[],hold:[],fdtx:[],fdp:{items:{}},al:[],hb:[],st:[],harem:{items:{}},fiba:{items:{}},doviz:{items:{}},settings:{},month:mk(today),tab:'ozet'};
 S.yt='hesap';try{const gm=sessionStorage.getItem('kasa.month');if(/^\d{4}-\d\d$/.test(gm||''))S.month=gm}catch(e){}try{const y=localStorage.getItem('kasa.yt');if(y==='fon'||y==='maden'||y==='hesap')S.yt=y;const t=localStorage.getItem('kasa.tab');if(t&&['ozet','alacak','harcama','kart','yatirim','fon','maden','hesap','gecmis'].includes(t))S.tab=t==='fon'||t==='maden'||t==='hesap'?(S.yt=t,'yatirim'):t}catch(e){}
 let db=null;
@@ -1522,6 +1545,7 @@ function saveStmt(id){const box=[...document.querySelectorAll('[data-steditbox]'
   if(isNaN(amount)||amount<0){flash(msg,'Tutarı sayı olarak gir.',true);return}
   if(x.paid&&!(amount>0)){flash(msg,'Ödenmiş ekstrenin tutarı sıfır olamaz; silmek istiyorsan Sil’e bas.',true);return}
   const old=stripId(x),nw={...old,amount:Math.round(amount*100)/100,due:v('due')||'',cardId:v('cardId')||x.cardId,note:v('note').trim(),pending:!x.paid&&!(amount>0)};
+  if(nw.due!==(old.due||'')){delete nw.base;nw.manual=true} // elle girilen tarihe bir daha dokunulmaz
   const pt=x.paid&&x.payTx?S.tx.find(t=>t.id===x.payTx):null,oldPt=pt?stripId(pt):null;
   if(document.activeElement)document.activeElement.blur();STEDIT=null;render();
   const run=async(st,tx)=>{await db.collection('statements').doc(id).set(st);if(pt&&tx)await db.collection('tx').doc(pt.id).set(tx)};
@@ -1554,15 +1578,20 @@ WIDE.addEventListener?.('change',()=>{setTab(S.tab);render()});
 /* Ekstreler: silinmiş karta ait (sahipsiz) olanlar hiçbir yerde gösterilmez, toplamlara girmez. */
 function syncSt(){S.st=(S.stAll||[]).filter(x=>(x.amount>0||x.pending)&&S.cards.some(c=>c.id===x.cardId))}
 /* Kredi taksitleri: açık taksitten sonrakiler henüz kayıt değil (öncekini ödeyince açılıyor). Aylık hesapta görünsün diye M ayına kadar olanları öngör. */
+const dueFixed=new Set();
+function fixDueDates(){if(!db||!LOADED.has('statements')||!LOADED.has('cards'))return;const td=isoToday();
+  for(const x of S.st){if(x.paid||dueFixed.has(x.id))continue;const c=S.cards.find(k=>k.id===x.cardId),b=c&&autoBase(x,c.dueDay);
+    if(!b||x.due!==b||!holName(b))continue;const due=bizDay(b);if(due<td)continue;dueFixed.add(x.id);
+    db.collection('statements').doc(x.id).update({base:b,due}).catch(e=>{dueFixed.delete(x.id);console.warn('tarih',e.code)})}}
 function loanProjection(M){const out=[];
   for(const c of S.cards){if(c.kind!=='loan'||!c.dueDay||!(c.inst>0))continue;
     const mine=S.st.filter(x=>x.cardId===c.id&&x.n>0);if(!mine.some(x=>!x.paid))continue;
-    let last=mine.reduce((a,x)=>x.n>a.n?x:a,mine[0]);let n=last.n,due=last.due;
-    while(n<(c.total||0)&&due){n++;due=nextDue(due,c.dueDay);if(due.slice(0,7)>M)break;out.push({cardId:c.id,due,amount:c.inst,n})}}
+    let last=mine.reduce((a,x)=>x.n>a.n?x:a,mine[0]);let n=last.n,cur=last;
+    while(n<(c.total||0)&&cur.due){n++;cur=nextDue(cur,c.dueDay);if(cur.due.slice(0,7)>M)break;out.push({cardId:c.id,due:cur.due,amount:c.inst,n})}}
   return out}
 function renderOzSide(){if(!WIDE.matches)return;renderOzExtra();const td=isoToday(),cn=id=>(S.cards.find(c=>c.id===id)||{}).name||'Kart';
   const up=S.st.filter(x=>!x.paid&&x.due).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5);
-  $('#ozUpcoming').innerHTML=up.length?up.map(x=>{const n=daysTo(x.due),d=new Date(x.due+'T00:00');return `<div class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(d)}</div><div class="what"><div>${esc(cn(x.cardId))}</div><small class="${n<0?'neg':''}">${n<0?'gecikti':n===0?'bugün son gün':n+' gün kaldı'}</small></div><div class="amt">${x.amount>0?money(x.amount):'<span class="mut">tutar yok</span>'}</div></div>`}).join(''):'<div class="empty">Açık ekstre yok.</div>';
+  $('#ozUpcoming').innerHTML=up.length?up.map(x=>{const n=daysTo(x.due),d=new Date(x.due+'T00:00');return `<div class="row" style="grid-template-columns:auto minmax(0,1fr) auto"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(d)}</div><div class="what"><div>${esc(cn(x.cardId))}</div><small class="${n<0?'neg':''}">${n<0?'gecikti':n===0?'bugün son gün':n+' gün kaldı'}</small>${shiftNote(x)?`<small class="shiftn">${shiftNote(x)}</small>`:''}</div><div class="amt">${x.amount>0?money(x.amount):'<span class="mut">tutar yok</span>'}</div></div>`}).join(''):'<div class="empty">Açık ekstre yok.</div>';
   const H=(S.hist||[]).filter(h=>/^\d{4}-\d{2}-\d{2}$/.test(h.id)&&typeof h.ana==='number'&&h.id>=addDays(td,-92)),box=$('#ozSpark');
   if(H.length<2){box.innerHTML='<p class="hint" style="padding:8px 6px">Grafik her gün bir nokta ekleyerek dolacak.</p>';return}
   const W=Math.max(220,box.clientWidth-24||300),Hh=90,vs=H.map(h=>exOf(h,fibaNow())),lo=Math.min(...vs),hi=Math.max(...vs),r=hi-lo||1;
@@ -1936,8 +1965,6 @@ document.addEventListener('click',e=>{
   const r=e.target.closest('[data-alopen]');if(!r||e.target.closest('input,button,select,label,a'))return;
   ALEDIT=ALEDIT===r.dataset.alopen?null:r.dataset.alopen;render()});
 function daySuffix(n){const l=n%10,t=n%100;if(t===10||t===30)return "'u";if(t===20)return "'si";if(t===40)return "'ı";return "'"+({0:'ı',1:'i',2:'si',3:'ü',4:'ü',5:'i',6:'sı',7:'si',8:'i',9:'u'})[l]}
-function nextDue(fromIso,day){const d=new Date((fromIso||isoToday())+'T00:00');const y=d.getFullYear(),m=d.getMonth()+1;const last=new Date(y,m+1,0).getDate();
-  const nd=new Date(y,m,Math.min(day,last));return nd.getFullYear()+'-'+String(nd.getMonth()+1).padStart(2,'0')+'-'+String(nd.getDate()).padStart(2,'0')}
 function mono(name){const w=name.trim().split(/\s+/);const b=w[w.length-1]||'?';return b.slice(0,2).toLocaleUpperCase('tr-TR')}
 function daysTo(iso){return Math.round((new Date(iso+'T00:00')-new Date(isoToday()+'T00:00'))/864e5)}
 let STEDIT=null;
@@ -1950,7 +1977,7 @@ function stRow(x,showCard){const td=isoToday(),soon=addDays(td,5);const d=x.due?
     :`<div class="amt${x.paid?' mut':''}">${money(x.amount)}</div>`;
   const ed=STEDIT===x.id,id=esc(x.id);
   return `<div class="row strow ${cls}${pend?' pend':''}${ed?' on':''}" data-stopen="${id}"><div class="date">${d?`<b>${String(d.getDate()).padStart(2,'0')}</b>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(d)}`:'<b>—</b>'}</div>
-    <div class="what"><div${x.paid?' class="mut"':''}>${showCard?esc(cn):(x.note?esc(x.note):(pend?'Ekstre bekleniyor':'Ekstre'))}</div><small>${st}${showCard&&x.note?' · '+esc(x.note):''} <span class="stedit">✎</span></small></div>
+    <div class="what"><div${x.paid?' class="mut"':''}>${showCard?esc(cn):(x.note?esc(x.note):(pend?'Ekstre bekleniyor':'Ekstre'))}</div><small>${st}${showCard&&x.note?' · '+esc(x.note):''} <span class="stedit">✎</span></small>${shiftNote(x)?`<small class="shiftn">${shiftNote(x)}</small>`:''}</div>
     ${amt}<input type="checkbox" class="chk" id="st_${id}" data-stpaid="${id}" ${x.paid?'checked':''} ${pend?'disabled':''} aria-label="Ödendi olarak işaretle"></div>
   ${ed?`<div class="fedit" data-steditbox="${id}">
     <div class="grid">
@@ -2127,10 +2154,10 @@ document.addEventListener('change',async e=>{const cb=e.target.closest('[data-st
       const card=S.cards.find(c=>c.id===x.cardId);
       if(card&&card.kind==='loan'){const n=x.n||0;
         if(n<(card.total||0)&&card.dueDay&&x.due&&!S.st.some(s=>s.id!==x.id&&s.cardId===x.cardId&&!s.paid&&s.n===n+1))
-          await db.collection('statements').doc(uid()).set({cardId:x.cardId,due:nextDue(x.due,card.dueDay),amount:card.inst||0,pending:false,paid:false,note:`${n+1}. taksit`,n:n+1,created:Date.now()})}
-      else if(card&&card.dueDay&&x.due){const nd=nextDue(x.due,card.dueDay);
-        if(!S.st.some(s=>s.id!==x.id&&s.cardId===x.cardId&&s.due&&s.due.slice(0,7)===nd.slice(0,7)))
-          await db.collection('statements').doc(uid()).set({cardId:x.cardId,due:nd,amount:0,pending:true,paid:false,note:'',created:Date.now()})}}
+          await db.collection('statements').doc(uid()).set({cardId:x.cardId,...nextDue(x,card.dueDay),amount:card.inst||0,pending:false,paid:false,note:`${n+1}. taksit`,n:n+1,created:Date.now()})}
+      else if(card&&card.dueDay&&x.due){const nd=nextDue(x,card.dueDay);
+        if(!S.st.some(s=>s.id!==x.id&&s.cardId===x.cardId&&s.due&&cycleBase(s,card.dueDay).slice(0,7)===nd.base.slice(0,7)))
+          await db.collection('statements').doc(uid()).set({cardId:x.cardId,...nd,amount:0,pending:true,paid:false,note:'',created:Date.now()})}}
     else{if(x.payTx)await db.collection('tx').doc(x.payTx).delete();await db.collection('statements').doc(x.id).set({...stripId(x),paid:false,payTx:null});
       const lc=S.cards.find(c=>c.id===x.cardId);if(lc&&lc.kind==='loan')for(const o of S.st.filter(o=>o.cardId===x.cardId&&!o.paid&&o.n===(x.n||0)+1))await db.collection('statements').doc(o.id).delete()}}
   catch(err){showBanner(errText(err));cb.checked=!cb.checked}finally{cb.disabled=false}});
@@ -2140,14 +2167,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-stam
   b.disabled=true;try{await db.collection('statements').doc(x.id).set({...stripId(x),amount:Math.round(v*100)/100,pending:false})}catch(err){showBanner(errText(err));b.disabled=false}});
 document.addEventListener('change',async e=>{const inp=e.target.closest('[data-kday]');if(!inp||!db)return;const c=S.cards.find(k=>k.id===inp.dataset.kday);if(!c)return;
   const v=parseInt(inp.value,10);if(!(v>=1&&v<=31)){inp.value=c.dueDay||'';return}
-  try{await db.collection('cards').doc(c.id).set({...stripId(c),dueDay:v})}catch(err){showBanner(errText(err))}});
-/* Son ödeme = ekstre kesim tarihi + N gün; hafta sonu ya da resmi tatile denk gelirse sonraki iş günü */
-const HOL_FIX=['01-01','04-23','05-01','05-19','07-15','08-30','10-29'];
-const HOL_DIN={'2026':['03-20','03-21','03-22','05-27','05-28','05-29','05-30'],'2027':['03-09','03-10','03-11','05-16','05-17','05-18','05-19']}; // dini bayramlar (Diyanet takvimi); yeni yıl eklenince buraya yaz
-const isoAdd=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-function holName(iso){const d=new Date(iso+'T00:00:00Z'),w=d.getUTCDay();if(w===0||w===6)return 'hafta sonu';
-  const md=iso.slice(5);if(HOL_FIX.includes(md)||(HOL_DIN[iso.slice(0,4)]||[]).includes(md))return 'resmi tatil';return ''}
-function dueFromCut(cut,gap){let raw=isoAdd(cut,gap),d=raw,why='';while(holName(d)){why=why||holName(d);d=isoAdd(d,1)}return {raw,due:d,moved:d!==raw,why}}
+  const td=isoToday(),moves=S.st.filter(x=>x.cardId===c.id&&!x.paid).map(x=>{const b=autoBase(x,c.dueDay);if(!b)return null;
+    const base=dayIn(b.slice(0,7),v),due=bizDay(base);return due>=td?{id:x.id,base,due}:null}).filter(Boolean);
+  try{await db.collection('cards').doc(c.id).set({...stripId(c),dueDay:v});
+    for(const m of moves)await db.collection('statements').doc(m.id).update({base:m.base,due:m.due})}catch(err){showBanner(errText(err))}});
+/* "19 Ara Cumartesi → 21 Ara Pazartesi" */
+function shiftNote(x){if(x.paid||!isShifted(x))return '';
+  const f=iso=>{const d=new Date(iso+'T00:00');return d.getDate()+' '+d.toLocaleDateString('tr-TR',{month:'short'})+' '+d.toLocaleDateString('tr-TR',{weekday:'long'})};
+  return f(x.base)+(holName(x.base)==='resmi tatil'?' (tatil)':'')+' → '+f(x.due)}
 const trLong=iso=>new Date(iso+'T00:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
 function stCalc(){const cut=$('#stCut').value,gap=parseInt($('#stGap').value,10),h=$('#stCalc');
   if(!cut||!(gap>=0)){h.textContent='';return}
@@ -2456,8 +2483,8 @@ $('#loanForm').addEventListener('submit',async e=>{e.preventDefault();const msg=
   if(paidBase<0||paidBase>total){flash(msg,'Ödenen taksit, toplam taksitten fazla olamaz.',true);return}
   const id=uid(),instR=Math.round(inst*100)/100;
   try{await db.collection('cards').doc(id).set({name,kind:'loan',inst:instR,total,paidBase,dueDay:day,limit:0,openingDebt:0,startMonth:S.month,created:Date.now()});
-    if(paidBase<total){const td=isoToday();let due=td.slice(0,8)+String(Math.min(day,new Date(+td.slice(0,4),+td.slice(5,7),0).getDate())).padStart(2,'0');if(due<td)due=nextDue(td,day);
-      await db.collection('statements').doc(uid()).set({cardId:id,due,amount:instR,pending:false,paid:false,note:`${paidBase+1}. taksit`,n:paidBase+1,created:Date.now()})}
+    if(paidBase<total){
+      await db.collection('statements').doc(uid()).set({cardId:id,...firstDue(day,isoToday()),amount:instR,pending:false,paid:false,note:`${paidBase+1}. taksit`,n:paidBase+1,created:Date.now()})}
     ['#lnName','#lnInst','#lnTotal','#lnDay'].forEach(q=>$(q).value='');$('#lnPaid').value='0';flash(msg,'Kredi eklendi.')}catch(err){flash(msg,errText(err),true)}});
 $('#cardForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#cardMsg');if(!need(msg))return;
   const name=$('#cName').value.trim(),lim=parseNum($('#cLimit').value),debt=parseNum($('#cDebt').value),day=parseInt($('#cDay').value,10);
@@ -2466,8 +2493,7 @@ $('#cardForm').addEventListener('submit',async e=>{e.preventDefault();const msg=
   if(isNaN(lim)||isNaN(debt)){flash(msg,'Limit ve borcu sayı olarak gir (ör. 45.000).',true);return}
   const id=uid();
   try{await db.collection('cards').doc(id).set({name,dueDay:day,limit:lim||0,openingDebt:0,startMonth:S.month,created:Date.now()});
-    const td=isoToday();let due=td.slice(0,8)+String(Math.min(day,new Date(+td.slice(0,4),+td.slice(5,7),0).getDate())).padStart(2,'0');if(due<td)due=nextDue(td,day);
-    await db.collection('statements').doc(uid()).set({cardId:id,due,amount:debt>0?Math.round(debt*100)/100:0,pending:!(debt>0),paid:false,note:'',created:Date.now()});
+    await db.collection('statements').doc(uid()).set({cardId:id,...firstDue(day,isoToday()),amount:debt>0?Math.round(debt*100)/100:0,pending:!(debt>0),paid:false,note:'',created:Date.now()});
     $('#cName').value='';$('#cLimit').value='';$('#cDebt').value='';$('#cDay').value='';flash(msg,'Kart eklendi.')}catch(err){flash(msg,errText(err),true)}
 });
 for(const g of MG){const key=g.k,src=g.src;
@@ -2669,14 +2695,16 @@ function buildAlarmPlan(uidv){
   const amt=x=>x.amount!=null?money(x.amount):'tutar henüz girilmedi',sum=l=>l.reduce((a,x)=>a+(x.amount||0),0);
   const head=(l,lbl,em)=>`${em} ${lbl}: ${l.length===1?`${l[0].card} ${l[0].amount!=null?money(l[0].amount):'(tutar girilmedi)'}`:`${l.length} kart · ${money(sum(l))}`}`;
   const t0=istNow(),alarms=[],now=Date.now();
-  for(let i=0;i<=45;i++){const D=addD(t0,i),Dt=open.filter(x=>x.due===D),Dm=open.filter(x=>x.due===addD(D,1));
+  for(let i=0;i<=45;i++){const D=addD(t0,i),Dt=open.filter(x=>x.due===D),Dm=open.filter(x=>x.due===addD(D,1)),D3=open.filter(x=>x.due===addD(D,3));
+    const soon=()=>'3 gün sonra son gün: '+D3.map(x=>`${x.card}: ${amt(x)}`).join(', ');
     for(const [hm,late] of PLAN_SLOTS){const ts=Date.parse(`${D}T${hm}:00+03:00`);if(ts<=now)continue;
       let title='',body=[];
       if(late){if(!Dt.length)continue;const left=24*60-(+hm.slice(0,2)*60+ +hm.slice(3)),kal=left>=60?`${Math.floor(left/60)} saat${left%60?' '+left%60+' dk':''}`:`${left} dk`;
         title=head(Dt,'HÂLÂ ÖDENMEDİ','⏰');if(Dt.length>1)body.push(...Dt.map(x=>`• ${x.card}: ${amt(x)}`));body.push(`Bugün son gün · gün bitimine ${kal} kaldı`)}
       else if(Dt.length){title=head(Dt,'BUGÜN SON GÜN','🔴')+(Dm.length?` · yarın ${Dm.length} kart daha`:'');if(Dt.length>1)body.push(...Dt.map(x=>`• ${x.card}: ${amt(x)}`));
-        if(Dm.length)body.push('Yarın son gün: '+Dm.map(x=>`${x.card}: ${amt(x)}`).join(', '))}
-      else if(Dm.length){title=head(Dm,'YARIN SON GÜN','⚠️');if(Dm.length>1)body.push(...Dm.map(x=>`• ${x.card}: ${amt(x)}`))}
+        if(Dm.length)body.push('Yarın son gün: '+Dm.map(x=>`${x.card}: ${amt(x)}`).join(', '));if(D3.length)body.push(soon())}
+      else if(Dm.length){title=head(Dm,'YARIN SON GÜN','⚠️');if(Dm.length>1)body.push(...Dm.map(x=>`• ${x.card}: ${amt(x)}`));if(D3.length)body.push(soon())}
+      else if(D3.length){title=head(D3,'3 GÜN KALDI','📅');if(D3.length>1)body.push(...D3.map(x=>`• ${x.card}: ${amt(x)}`))}
       else continue;
       body.push('Ödedikten sonra uygulamada ekstreyi işaretle.');
       alarms.push({id:`${D}/${hm}`,ts,kind:'odeme',title,body:body.join('\n'),urgent:!!Dt.length})}}
@@ -2869,7 +2897,7 @@ function startData(fs){
   const on=(ref,fn)=>unsub.push(ref.onSnapshot(s=>{if(!(s.metadata&&s.metadata.fromCache))LOADED.add(ref.path);fn(s)},err));
   on(db.collection('history'),s=>{S.hist=list(s).sort((a,b)=>a.id.localeCompare(b.id));if(S.tab==='gecmis')renderHist()});
   on(db.collection('tx'),s=>{got();S.tx=list(s).filter(t=>t.date&&t.amount>0);render()});
-  on(db.collection('cards'),s=>{got();S.cards=list(s).sort((a,b)=>(a.created||0)-(b.created||0));syncSt();render();queuePlan()});
+  on(db.collection('cards'),s=>{got();S.cards=list(s).sort((a,b)=>(a.created||0)-(b.created||0));syncSt();render();fixDueDates();queuePlan()});
   on(db.collection('holdings'),s=>{got();S.hold=list(s).sort((a,b)=>(a.created||0)-(b.created||0));render()});
   on(db.collection('spend'),s=>{got();S.sp=list(s).filter(x=>x.amount>0&&x.date);render()});
   on(db.collection('alacak'),s=>{got();S.al=list(s).filter(a=>Number.isFinite(a.amount)&&a.amount!==0).sort((a,b)=>(a.created||0)-(b.created||0));
@@ -2877,7 +2905,7 @@ function startData(fs){
     for(const a of S.al)if(a.src&&!a.repeat&&a.date&&a.date===a.srcDate&&!a.dateSet)db.collection('alacak').doc(a.id).update({date:''}).catch(()=>{});
     render()});
   on(db.collection('hesap'),s=>{got();S.hb=list(s).filter(x=>Number.isFinite(x.amount)).sort((a,b)=>(a.created||0)-(b.created||0));render()});
-  on(db.collection('statements'),s=>{got();S.stAll=list(s);syncSt();render();queuePlan()});
+  on(db.collection('statements'),s=>{got();S.stAll=list(s);syncSt();render();fixDueDates();queuePlan()});
   on(db.collection('fundtx'),s=>{got();S.fdtx=list(s).filter(t=>t.code&&t.units>0&&t.price>0&&t.date);render()});
   on(db.doc('prices/funds'),s=>{S.fdp=s.exists?s.data():{items:{}};render()});
   on(db.doc('prices/harem'),s=>{S.harem=s.exists?s.data():{items:{}};render()});
