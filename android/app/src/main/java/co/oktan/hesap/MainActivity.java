@@ -4,7 +4,6 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.NotificationManager;
-import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -13,6 +12,7 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -21,18 +21,16 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import androidx.core.content.FileProvider;
-
-import java.io.File;
+import java.util.Arrays;
 
 /** Siteyi açan ana ekran. Hatırlatma işleri arka planda Scheduler/Sync ile yürür. */
 public class MainActivity extends Activity {
     private static final int FILES = 11;
     private WebView web;
     private ValueCallback<Uri[]> filesCb;
-    /** Kamera açıkken çekilecek fotoğrafın yazılacağı dosya. */
-    private File camFile;
-    private Uri camUri;
+    private static final int CAMERA = 8;
+    /** Sitedeki kamera ekranının, telefon izni beklenirken tutulan isteği. */
+    private PermissionRequest camReq;
     /** Chrome'da yapılan Google girişinden dönen anahtar; sayfa yüklenince siteye verilir. */
     private String pendingLogin;
 
@@ -50,15 +48,22 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " OktanApp/" + BuildConfig.VERSION_NAME);
         web.addJavascriptInterface(new Bridge(this), Config.JS_NAME);
         web.setWebChromeClient(new WebChromeClient() {
+            // Sitedeki kamera ekranı: yalnızca kendi sitemize, yalnızca görüntü için izin ver
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> askCamera(r));
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest r) {
+                if (r == camReq) camReq = null;
+            }
+
             // Fotoğraf/PDF içe aktarma ve yedek geri yükleme için dosya seçici
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (filesCb != null) filesCb.onReceiveValue(null);
                 filesCb = cb;
-                camFile = null;
-                camUri = null;
-                // "Kamera" düğmesi: doğrudan kamerayı aç
-                if (p.isCaptureEnabled() && openCamera()) return true;
                 // "Galeri" düğmesi: telefonun fotoğraf seçicisini aç
                 if (imagesOnly(p.getAcceptTypes())
                         && openGallery(p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE)) return true;
@@ -104,6 +109,26 @@ public class MainActivity extends Activity {
         fixPermissions(false);
     }
 
+    private void askCamera(PermissionRequest r) {
+        if (!Config.APP_HOST.equals(r.getOrigin().getHost())
+                || !Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+            r.deny();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            return;
+        }
+        if (camReq != null) camReq.deny();
+        camReq = r;
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA);
+    }
+
+    /** Kamera izni kalıcı reddedildiyse telefonun uygulama ayarları açılır. */
+    void openAppSettings() {
+        open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+    }
+
     private static boolean imagesOnly(String[] types) {
         if (types == null) return false;
         boolean any = false;
@@ -113,29 +138,6 @@ public class MainActivity extends Activity {
             any = true;
         }
         return any;
-    }
-
-    /** Kamera uygulamasını açar; fotoğraf uygulamanın geçici klasörüne yazılır (ek izin gerekmez). */
-    private boolean openCamera() {
-        try {
-            File dir = new File(getCacheDir(), "camera");
-            dir.mkdirs();
-            File[] old = dir.listFiles();
-            if (old != null) for (File o : old)
-                if (System.currentTimeMillis() - o.lastModified() > 3600000L) o.delete();
-            camFile = new File(dir, "foto-" + System.currentTimeMillis() + ".jpg");
-            camUri = FileProvider.getUriForFile(this, getPackageName() + ".files", camFile);
-            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                    .putExtra(MediaStore.EXTRA_OUTPUT, camUri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            i.setClipData(ClipData.newRawUri("", camUri));
-            startActivityForResult(i, FILES);
-            return true;
-        } catch (Exception e) {
-            camFile = null;
-            camUri = null;
-            return false;
-        }
     }
 
     private boolean openGallery(boolean multiple) {
@@ -187,11 +189,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(code, result, data);
         if (code != FILES || filesCb == null) return;
         Uri[] out = null;
-        if (camUri != null) {
-            if (result == RESULT_OK && camFile.length() > 0) out = new Uri[]{camUri};
-            camFile = null;
-            camUri = null;
-        } else if (result == RESULT_OK && data != null) {
+        if (result == RESULT_OK && data != null) {
             if (data.getClipData() != null) {
                 out = new Uri[data.getClipData().getItemCount()];
                 for (int k = 0; k < out.length; k++) out[k] = data.getClipData().getItemAt(k).getUri();
@@ -253,6 +251,12 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         if (code == 7) fixPermissions(false);
+        if (code == CAMERA && camReq != null) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED)
+                camReq.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else camReq.deny();
+            camReq = null;
+        }
     }
 
     @Override

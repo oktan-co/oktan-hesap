@@ -103,6 +103,12 @@ final class Bridge {
                 : "Yedek kaydedilemedi", Toast.LENGTH_LONG).show());
     }
 
+    /** Kamera izni için uygulama ayarları. Site, kamerayı destekleyen sürümü de bununla tanır. */
+    @JavascriptInterface
+    public void appSettings() {
+        a.runOnUiThread(a::openAppSettings);
+    }
+
     @JavascriptInterface
     public String updateInfo() {
         return Updater.info();

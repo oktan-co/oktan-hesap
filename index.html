@@ -245,6 +245,21 @@ form.inner{display:grid;gap:12px;padding:14px 16px}
 .drop .btn{display:inline-block}
 .drop .dtouch{display:none}
 @media (pointer:coarse){.drop{cursor:default;display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px}.drop .dfine{display:none}.drop .btn{display:block;justify-self:stretch;text-align:center;padding:14px 10px}.drop .dtouch{display:block}.drop .dfile{grid-column:1/-1;background:none;color:var(--accent);border:1px solid var(--line)}}
+@media (pointer:coarse){.drop.incam .dgal{display:none}.drop.incam .dcam{grid-column:1/-1}}
+.camdlg{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff;overflow:hidden}
+.camdlg[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.camview{position:relative;min-height:0}
+.camview video{width:100%;height:100%;object-fit:contain;display:block}
+.camx{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:rgb(0 0 0 / .55);color:#fff;font-size:20px;cursor:pointer}
+.camerr{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px}
+.camerr[hidden]{display:none}
+.camerr .btn{justify-self:center}
+.cambar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 24px calc(22px + env(safe-area-inset-bottom))}
+.camgal{justify-self:start;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;cursor:pointer}
+.camgal i{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;border:2px solid rgb(255 255 255 / .75);background:rgb(255 255 255 / .12)}
+.camshot{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:#fff;background-clip:content-box;padding:4px;cursor:pointer}
+.camshot:active{transform:scale(.94)}
+.camshot:disabled{opacity:.35}
 .imrow{display:grid;grid-template-columns:140px 110px minmax(0,1fr) 170px 120px 96px auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line)}
 .imrow input,.imrow select{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .imrow input.num{text-align:right;font-family:var(--f-num)}
@@ -745,8 +760,8 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
                 <p class="hint">Fotoğraf çek, galeriden seç ya da bankanın PDF ekstresini yükle. Okunan harcamalar aşağıda listelenir; tarih, tutar, açıklama ve kategoriyi düzeltip ekleyebilirsin. İadeler ayrıca işaretlenir ve toplamdan düşülür; kart ödemeleri ve gelen havaleler alınmaz.</p>
         <div id="spDrop" class="drop" tabindex="0" role="button" aria-label="Dosya seç veya sürükleyip bırak">
           <b class="dfine">Dosyaları buraya sürükleyip bırak</b><span class="hint dfine">ya da</span>
-          <label class="btn dtouch" for="spCam">📷 Kamera</label>
-          <label class="btn dtouch" for="spGal">🖼️ Galeri</label>
+          <label class="btn dtouch dcam" for="spCam" id="spCamBtn">📷 Kamera</label>
+          <label class="btn dtouch dgal" for="spGal">🖼️ Galeri</label>
           <label class="btn dfile" for="spFile"><span class="dfine">Fotoğraf veya PDF seç</span><span class="dtouch">📄 PDF / Dosya</span></label>
           <input id="spCam" type="file" accept="image/*" capture="environment" hidden>
           <input id="spGal" type="file" accept="image/*" multiple hidden>
@@ -1063,6 +1078,27 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastTx"></span><button type="button" id="toastUndo">Geri al</button></div>
 
+<!-- KAMERA (harcama fotoğrafı) -->
+<dialog class="camdlg" id="camDlg" aria-label="Kamera">
+  <div class="camview">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <div class="camerr" id="camErr" hidden>
+      <p id="camErrT"></p>
+      <button class="btn" type="button" id="camRetry">Tekrar dene</button>
+      <button class="btn" type="button" id="camPerm" hidden>Uygulama ayarlarını aç</button>
+      <label class="btn" for="camNative" id="camNativeBtn">Telefonun kamerasıyla çek</label>
+      <input id="camNative" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <button class="camx" type="button" id="camClose" aria-label="Kamerayı kapat">✕</button>
+  </div>
+  <div class="cambar">
+    <label class="camgal" for="camGal"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg></i>Galeri</label>
+    <input id="camGal" type="file" accept="image/*" multiple hidden>
+    <button class="camshot" type="button" id="camShot" aria-label="Fotoğraf çek" disabled></button>
+    <span></span>
+  </div>
+</dialog>
+
 <!-- AYARLAR (sağ üstteki dişli) -->
 <dialog id="setDlg" class="sheet" aria-labelledby="setTitle">
   <div class="sheet-h"><h2 id="setTitle">Ayarlar <span id="appVerTop" style="font:400 12px var(--f-body);color:var(--muted);margin-left:6px;vertical-align:middle"></span></h2><button class="iconbtn" type="button" id="setClose" aria-label="Kapat">✕</button></div>
@@ -1127,7 +1163,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 78 · 1 Ara 12:08</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 79 · 1 Ara 12:13</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2361,6 +2397,35 @@ Sadece JSON dizisi döndür: [{"date":"2026-10-18","amount":245.9,"note":"Migros
   }catch(err){const c=err&&err.code;if(c==='cancelled')msg.textContent='';else flash(msg,spErr[c]||'Fotoğraf okunamadı. Biraz sonra tekrar dene.',true);
     if(c&&!spErr[c]&&c!=='cancelled')console.error(err)}
   finally{$('#spStop').hidden=true;spCtl=null}}
+/* ---------- uygulama içi kamera (sol altta galeri) ---------- */
+// Eski Android uygulaması kamerayı sayfaya veremez; onda ayrı Kamera ve Galeri düğmeleri kalır.
+const CAM_OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&(!NATIVE||typeof NATIVE.appSettings==='function');
+const camD=$('#camDlg'),camV=$('#camVideo');let camStream=null,camSeq=0,camResume=false;
+$('#spDrop').classList.toggle('incam',CAM_OK);
+function camStop(){camSeq++;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}camV.srcObject=null;$('#camShot').disabled=true}
+async function camStart(){camStop();const seq=camSeq;$('#camErr').hidden=true;
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    if(seq!==camSeq||!camD.open){s.getTracks().forEach(t=>t.stop());return}
+    camStream=s;camV.srcObject=s;await camV.play()}
+  catch(e){if(seq!==camSeq)return;console.warn('kamera',e&&e.name);camStop();
+    const denied=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+    $('#camErrT').textContent=denied?'Kamera izni verilmemiş. İzin verip tekrar dene.':'Kamera açılamadı. Tekrar dene.';
+    $('#camPerm').hidden=!(NATIVE&&denied);$('#camNativeBtn').hidden=!!NATIVE;$('#camErr').hidden=false}}
+function camOpen(){if(spCtl){flash($('#spImMsg'),'Önceki dosya okunuyor; bitince tekrar dene.');return}
+  camResume=false;camD.showModal();history.pushState({cam:1},'');camStart()}
+$('#spCamBtn').addEventListener('click',e=>{if(CAM_OK){e.preventDefault();camOpen()}});
+camV.addEventListener('playing',()=>{$('#camShot').disabled=false});
+$('#camShot').addEventListener('click',()=>{if(!camStream||!camV.videoWidth)return;$('#camShot').disabled=true;
+  const c=document.createElement('canvas');c.width=camV.videoWidth;c.height=camV.videoHeight;c.getContext('2d').drawImage(camV,0,0);
+  c.toBlob(b=>{if(!camD.open)return;if(!b){$('#camShot').disabled=false;return}camD.close();spHandle([new File([b],'kamera.jpg',{type:'image/jpeg'})])},'image/jpeg',.92)});
+['#camGal','#camNative'].forEach(id=>$(id).addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';if(!all.length)return;if(camD.open)camD.close();spHandle(all)}));
+$('#camClose').addEventListener('click',()=>camD.close());
+$('#camRetry').addEventListener('click',camStart);
+$('#camPerm').addEventListener('click',()=>{try{NATIVE.appSettings()}catch(e){}});
+// telefonun geri tuşu yalnızca kamerayı kapatsın
+camD.addEventListener('close',()=>{camStop();camResume=false;if(history.state&&history.state.cam)history.back()});
+addEventListener('popstate',()=>{if(camD.open)camD.close()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(camStream){camStop();camResume=true}}else if(camResume&&camD.open){camResume=false;camStart()}});
 {const dz=$('#spDrop');let n=0;
   dz.addEventListener('dragenter',e=>{e.preventDefault();n++;dz.classList.add('over')});
   dz.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});
