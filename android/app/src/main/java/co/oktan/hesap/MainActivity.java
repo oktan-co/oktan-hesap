@@ -4,12 +4,14 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -19,11 +21,18 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+
 /** Siteyi açan ana ekran. Hatırlatma işleri arka planda Scheduler/Sync ile yürür. */
 public class MainActivity extends Activity {
     private static final int FILES = 11;
     private WebView web;
     private ValueCallback<Uri[]> filesCb;
+    /** Kamera açıkken çekilecek fotoğrafın yazılacağı dosya. */
+    private File camFile;
+    private Uri camUri;
     /** Chrome'da yapılan Google girişinden dönen anahtar; sayfa yüklenince siteye verilir. */
     private String pendingLogin;
 
@@ -46,6 +55,13 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (filesCb != null) filesCb.onReceiveValue(null);
                 filesCb = cb;
+                camFile = null;
+                camUri = null;
+                // "Kamera" düğmesi: doğrudan kamerayı aç
+                if (p.isCaptureEnabled() && openCamera()) return true;
+                // "Galeri" düğmesi: telefonun fotoğraf seçicisini aç
+                if (imagesOnly(p.getAcceptTypes())
+                        && openGallery(p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE)) return true;
                 Intent i = p.createIntent();
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 String[] types = p.getAcceptTypes();
@@ -88,6 +104,52 @@ public class MainActivity extends Activity {
         fixPermissions(false);
     }
 
+    private static boolean imagesOnly(String[] types) {
+        if (types == null) return false;
+        boolean any = false;
+        for (String t : types) {
+            if (t == null || t.trim().isEmpty()) continue;
+            if (!t.trim().startsWith("image/")) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** Kamera uygulamasını açar; fotoğraf uygulamanın geçici klasörüne yazılır (ek izin gerekmez). */
+    private boolean openCamera() {
+        try {
+            File dir = new File(getCacheDir(), "camera");
+            dir.mkdirs();
+            File[] old = dir.listFiles();
+            if (old != null) for (File o : old)
+                if (System.currentTimeMillis() - o.lastModified() > 3600000L) o.delete();
+            camFile = new File(dir, "foto-" + System.currentTimeMillis() + ".jpg");
+            camUri = FileProvider.getUriForFile(this, getPackageName() + ".files", camFile);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(MediaStore.EXTRA_OUTPUT, camUri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("", camUri));
+            startActivityForResult(i, FILES);
+            return true;
+        } catch (Exception e) {
+            camFile = null;
+            camUri = null;
+            return false;
+        }
+    }
+
+    private boolean openGallery(boolean multiple) {
+        if (Build.VERSION.SDK_INT < 33) return false;
+        try {
+            Intent i = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+            if (multiple) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(20, MediaStore.getPickImagesMaxLimit()));
+            startActivityForResult(i, FILES);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** oktanhesap://login?t=... bağlantısından Google anahtarını alır. */
     private static String loginToken(Intent i) {
         if (i == null || i.getData() == null) return null;
@@ -125,7 +187,11 @@ public class MainActivity extends Activity {
         super.onActivityResult(code, result, data);
         if (code != FILES || filesCb == null) return;
         Uri[] out = null;
-        if (result == RESULT_OK && data != null) {
+        if (camUri != null) {
+            if (result == RESULT_OK && camFile.length() > 0) out = new Uri[]{camUri};
+            camFile = null;
+            camUri = null;
+        } else if (result == RESULT_OK && data != null) {
             if (data.getClipData() != null) {
                 out = new Uri[data.getClipData().getItemCount()];
                 for (int k = 0; k < out.length; k++) out[k] = data.getClipData().getItemAt(k).getUri();

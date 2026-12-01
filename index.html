@@ -242,6 +242,9 @@ form.inner{display:grid;gap:12px;padding:14px 16px}
 .search:focus-within{border-color:var(--accent)}
 .drop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;text-align:center;padding:22px 16px;border:2px dashed var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+.drop .btn{display:inline-block}
+.drop .dtouch{display:none}
+@media (pointer:coarse){.drop{cursor:default;display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px}.drop .dfine{display:none}.drop .btn{display:block;justify-self:stretch;text-align:center;padding:14px 10px}.drop .dtouch{display:block}.drop .dfile{grid-column:1/-1;background:none;color:var(--accent);border:1px solid var(--line)}}
 .imrow{display:grid;grid-template-columns:140px 110px minmax(0,1fr) 170px 120px 96px auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line)}
 .imrow input,.imrow select{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .imrow input.num{text-align:right;font-family:var(--f-num)}
@@ -741,8 +744,12 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <div class="pad" style="display:grid;gap:10px">
                 <p class="hint">Fotoğraf çek, galeriden seç ya da bankanın PDF ekstresini yükle. Okunan harcamalar aşağıda listelenir; tarih, tutar, açıklama ve kategoriyi düzeltip ekleyebilirsin. İadeler ayrıca işaretlenir ve toplamdan düşülür; kart ödemeleri ve gelen havaleler alınmaz.</p>
         <div id="spDrop" class="drop" tabindex="0" role="button" aria-label="Dosya seç veya sürükleyip bırak">
-          <b>Dosyaları buraya sürükleyip bırak</b><span class="hint">ya da</span>
-          <label class="btn" for="spFile" style="display:inline-block">Fotoğraf veya PDF seç</label>
+          <b class="dfine">Dosyaları buraya sürükleyip bırak</b><span class="hint dfine">ya da</span>
+          <label class="btn dtouch" for="spCam">📷 Kamera</label>
+          <label class="btn dtouch" for="spGal">🖼️ Galeri</label>
+          <label class="btn dfile" for="spFile"><span class="dfine">Fotoğraf veya PDF seç</span><span class="dtouch">📄 PDF / Dosya</span></label>
+          <input id="spCam" type="file" accept="image/*" capture="environment" hidden>
+          <input id="spGal" type="file" accept="image/*" multiple hidden>
           <input id="spFile" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
         </div>
         <button class="btn ghost" type="button" id="spStop" hidden>Durdur</button>
@@ -1120,7 +1127,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 77 · 17 Kas 08:25</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 78 · 1 Ara 12:08</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2323,7 +2330,7 @@ async function readPdf(file,maxImgs){const L=await loadPdfJs();const doc=await o
     const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
     imgs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
   return {imgs}}
-$('#spFile').addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';spHandle(all)});
+['#spCam','#spGal','#spFile'].forEach(id=>$(id).addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';spHandle(all)}));
 async function spHandle(all){if(!all.length||!spAI)return;if(spCtl)return;$('#spAddFold').open=true;setSpTab('photo');
   const msg=$('#spImMsg');msg.className='msg';const maxI=spAI.lim.images.maxCount;
   spCtl=new AbortController();$('#spStop').hidden=false;
@@ -2359,7 +2366,8 @@ Sadece JSON dizisi döndür: [{"date":"2026-10-18","amount":245.9,"note":"Migros
   dz.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});
   dz.addEventListener('dragleave',()=>{if(--n<=0){n=0;dz.classList.remove('over')}});
   dz.addEventListener('drop',e=>{e.preventDefault();n=0;dz.classList.remove('over');spHandle([...(e.dataTransfer.files||[])])});
-  dz.addEventListener('click',e=>{if(!e.target.closest('label'))$('#spFile').click()});
+  // telefonda kutunun boşluğuna dokunmak dosyaları açmasın; üç düğmeden biri seçilsin
+  dz.addEventListener('click',e=>{if(!e.target.closest('label,input')&&!matchMedia('(pointer:coarse)').matches)$('#spFile').click()});
   dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#spFile').click()}});
   $('#spPhotoBox').addEventListener('dragover',e=>e.preventDefault());$('#spPhotoBox').addEventListener('drop',e=>{if(!dz.contains(e.target)){e.preventDefault();spHandle([...(e.dataTransfer.files||[])])}});}
 ['#fCat','#fFrom','#fTo'].forEach(id=>$(id).addEventListener('change',render));
