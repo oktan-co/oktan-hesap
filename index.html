@@ -770,11 +770,10 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
         <button class="btn ghost" type="button" id="spStop" hidden>Durdur</button>
         <div class="msg" id="spImMsg"></div>
       </div>
-      <div class="pad" id="spOwnBar" hidden style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="hint" style="display:flex;gap:6px;align-items:center">Hepsi için kimin harcaması <select id="spImOwn" class="spcat" style="margin:0"></select></label></div>
+      <div class="pad" id="spPayBar" hidden><label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Nereden ödendi <select id="spImPay" class="spcat" style="margin:0"></select></label></div>
       <div id="spRev" class="list"></div>
       <div class="pad" id="spRevFoot" hidden style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)">
         <button class="btn" type="button" id="spAddAll">Hepsini ekle</button>
-        <label class="hint" style="display:flex;gap:6px;align-items:center">Nereden ödendi <select id="spImPay" class="spcat" style="margin:0"></select></label>
         <button class="btn ghost" type="button" id="spClear">Vazgeç</button>
         <span class="hint" id="spRevSum"></span>
       </div>
@@ -1163,7 +1162,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 80 · 1 Ara 12:20</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 81 · 1 Ara 12:25</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1264,7 +1263,6 @@ function applyCats(){const raw=S.settings.spGroups;const key=JSON.stringify(Arra
   SP_GROUPS=CAT_GROUPS.map(x=>[x.g,x.c]);NOT_MINE=new Set(CAT_GROUPS.filter(x=>x.nm).flatMap(x=>x.c));SP_CATS=SP_GROUPS.flatMap(g=>g[1]);
   const sc=$('#spCat');if(sc){const v=sc.value;sc.innerHTML=spCatOpts(v)}
   const so=$('#spOwn');if(so){const v=so.value;so.innerHTML=ownOpts(v)}
-  const io=$('#spImOwn');if(io)io.innerHTML='<option value="__">Seç…</option>'+ownOpts('');
   renderCatEditor()}
 function ownOpts(sel){return '<option value="">Benim</option>'+[...NOT_MINE].map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('')}
 const cardsOnly=()=>S.cards.filter(c=>c.kind!=='loan'); // krediler 'cards' koleksiyonunda kind:'loan' ile durur; harcama ödeme seçeneklerinde görünmez
@@ -2324,7 +2322,7 @@ function renderSpRev(){
       html+=spRows.map((r,i)=>r.gone||r.dup?'':spRowHtml(r,i)).join('')+`<div class="imgrp">Olası kopyalar (${dups.length})</div>`+spRows.map((r,i)=>r.gone||!r.dup?'':spRowHtml(r,i)).join('')}
     else html+=spRows.map((r,i)=>r.gone?'':spRowHtml(r,i)).join('')}
   $('#spRev').innerHTML=html;
-  $('#spRevFoot').hidden=!live.length;$('#spOwnBar').hidden=!live.length;
+  $('#spRevFoot').hidden=!live.length;$('#spPayBar').hidden=!live.length;
   renderSpSum();
 }
 $('#spRev').addEventListener('input',e=>{const row=e.target.closest('[data-im]');if(!row)return;const r=spRows[+row.dataset.im];const f=e.target.dataset.f;if(f==='skip')return;
@@ -2334,7 +2332,6 @@ $('#spRev').addEventListener('change',e=>{const row=e.target.closest('[data-im]'
   r[f==='amount'?'amountTxt':f]=e.target.value;if(['date','amount','type'].includes(f)){r.skipSet=false;renderSpRev()}else renderSpSum()});
 $('#spRev').addEventListener('click',e=>{const b=e.target.closest('[data-dupall]');if(!b)return;const skip=b.dataset.dupall==='1'?false:true;
   for(const r of spRows)if(!r.gone&&r.dup){r.skip=skip;r.skipSet=true}renderSpRev()});
-$('#spImOwn').addEventListener('change',e=>{const v=e.target.value;if(v==='__')return;for(const r of spRows)if(!r.gone)r.nm=v;e.target.value='__';renderSpRev()});
 $('#spImPay').addEventListener('change',()=>{for(const r of spRows)r.skipSet=false;renderSpRev()});
 function renderSpSum(){const all=spRows.filter(r=>!r.gone),sk=all.filter(r=>r.skip).length,live=all.filter(r=>!r.skip);const ia=live.filter(r=>r.type==='iade');const net=live.reduce((a,r)=>a+(r.type==='iade'?-1:1)*(parseNum(r.amountTxt)||0),0);
   $('#spRevSum').textContent=all.length?`${live.length-ia.length} harcama${ia.length?` · ${ia.length} iade`:''}${sk?` · ${sk} atlanacak`:''} · net ${money(net)}`:'';
