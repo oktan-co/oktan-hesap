@@ -141,7 +141,7 @@ form.box{display:grid;gap:12px;padding:14px 16px}
 .del{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;font-size:13px}
 .del:hover{color:var(--neg);background:var(--sunk)}
 .chk{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
-.what small.cutn{display:block}
+.what small.cutn{display:block;white-space:normal}
 .what small.shiftn{display:block;white-space:normal;color:var(--gold)}
 .row.due{background:color-mix(in srgb,var(--gold) 12%,transparent)}
 .row.late{background:color-mix(in srgb,var(--neg) 12%,transparent)}
@@ -1164,7 +1164,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 83 · 1 Ara 13:10</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 84 · 1 Ara 13:22</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2939,7 +2939,12 @@ function startData(fs){
     showBanner('Veriler okunamadı ('+(c||'bilinmeyen hata')+'). Sayfayı yenile.')};
   let seen=0;const got=()=>{if(++seen===1){const b=$('#banner');if(b.textContent==='Kayıtlar yükleniyor…')showBanner('')}};
   const list=snap=>snap.docs.map(d=>({id:d.id,...d.data()}));
-  const on=(ref,fn)=>unsub.push(ref.onSnapshot(s=>{if(!(s.metadata&&s.metadata.fromCache))LOADED.add(ref.path);fn(s)},err));
+  /* Veri önce telefondaki önbellekten gelir. Sunucudakiyle aynıysa Firestore ikinci bir olayı yalnızca includeMetadataChanges ile gönderir;
+     o olmadan "sunucudan geldi" (LOADED) hiç işaretlenmez ve tarih kaydırma, bildirim planı çalışmaz. */
+  const on=(ref,fn)=>{let sig=null,live=false;unsub.push(ref.onSnapshot({includeMetadataChanges:true},s=>{
+    const first=!live&&!(s.metadata&&s.metadata.fromCache);if(first){live=true;LOADED.add(ref.path)}
+    const now=JSON.stringify(s.docs?s.docs.map(d=>[d.id,d.data()]):[s.exists,s.exists?s.data():null]);
+    if(now===sig&&!first)return;sig=now;fn(s)},err))};
   on(db.collection('history'),s=>{S.hist=list(s).sort((a,b)=>a.id.localeCompare(b.id));if(S.tab==='gecmis')renderHist()});
   on(db.collection('tx'),s=>{got();S.tx=list(s).filter(t=>t.date&&t.amount>0);render()});
   on(db.collection('cards'),s=>{got();S.cards=list(s).sort((a,b)=>(a.created||0)-(b.created||0));syncSt();render();fixDueDates();queuePlan()});
