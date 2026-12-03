@@ -317,6 +317,7 @@ nav svg{display:none}
 .mbar{justify-content:center;gap:12px}
 @media (max-width:999px){[data-panel=ozet]>.mbar{display:none}}
 .mbar #monthLbl{min-width:120px;text-align:center;font-family:var(--f-display);font-weight:600;font-size:17px}
+.algrp{cursor:pointer}#alList .strow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#alList.almode .strow{cursor:default}.almodebar{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:var(--sunk);font-size:13px;color:var(--muted)}.almodebar[hidden]{display:none}.almodebar span{flex:1}.almodebar .btn{padding:8px 14px;min-height:0}.algh{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);padding:6px 4px;touch-action:none;cursor:grab}.drop{outline:2px solid var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 10%,transparent)}.algname{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;font:inherit;font-weight:600}.algch{color:var(--muted);font-size:14px;padding:0 6px}.algsub{background:var(--sunk);padding-left:28px}.algall{background:var(--sunk);padding:8px 16px;justify-content:flex-end;display:flex}
 .urg-soon{color:#d97706!important;font-weight:700}.urg-late{color:var(--neg)!important;font-weight:700}
 .npl{display:grid;gap:0;justify-items:end;margin-top:2px}.npl[hidden]{display:none}.npl span{display:flex;gap:8px;white-space:nowrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.nextpay .npl b{font-size:12px;font-weight:500;color:var(--muted)}
 .nextpay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;text-decoration:none;color:inherit}
@@ -873,6 +874,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
         </div></details>
         <div id="alFBar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap" hidden><button class="btn ghost" type="button" id="alFClear">Filtreyi temizle</button><span class="hint" id="alFSum"></span></div>
       </div>
+      <div class="almodebar" id="alMode" hidden><span>Satırı ⠿ ile başka satırın üstüne sürükle</span><button type="button" class="btn ghost" data-alcancelmode>Vazgeç</button><button type="button" class="btn" data-alsavemode>Kaydet</button></div>
       <div class="box list"><div class="alsort" id="alSortBar" role="toolbar" aria-label="Sırala"></div><div id="alList"></div></div>
       <p class="hint">Alacağın eline geçince ✓ ile tahsil edildi yap; alttaki "Tahsil edilenler"e tarihiyle taşınır (para başka bir yere yazılmaz). "Her ay" olanlarda ✓ o ayınkini kapatır, sonraki ay yeniden gelir. Yanlış girdiysen alacağa dokunup "Sil" de.</p>
       <details class="fold" id="alPaidFold"><summary><span>Tahsil edilenler <span class="hint" id="alPaidN"></span></span></summary><div class="list" id="alPaidList"></div></details>
@@ -1196,7 +1198,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 100 · 4 Ara 02:20</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 101 · 4 Ara 02:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1948,14 +1950,75 @@ function renderAlacak(M){
     return (o.rec?'Her ay · ':'')+d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+(n<0?' · gecikti':n===0?' · bugün':n<=31?` · ${n} gün sonra`:'')};
   renderAlSortBar();renderAlPaid();
   if(renderAlFilter())return;
-  L.sort(alCmp);
+  /* Elle birleştirme: kayıtlarda grp (grup no) ve gname (grup adı). Basılı tut → mod açılır, ⠿ ile sürükle, Kaydet. */
+  const eg=a=>ALMODE&&a.id in ALDRAFT?ALDRAFT[a.id]:(a.grp||''),gnm=g=>ALMODE&&g in ALDRAFTN?ALDRAFTN[g]:((S.al.find(x=>x.grp===g&&x.gname)||{}).gname||''),
+    gkey=o=>o.rec?null:eg(o.a)||null,gm=new Map();
+  for(const o of L){const k=gkey(o);if(k){if(!gm.has(k))gm.set(k,[]);gm.get(k).push(o)}}
+  const U=[],seen=new Set();
+  for(const o of L){const k=gkey(o),g=k&&gm.get(k);
+    if(g&&g.length>1){if(seen.has(k))continue;seen.add(k);const ds=g.map(x=>x.date).filter(Boolean).sort();
+      U.push({a:g[0].a,grp:true,key:k,items:g,name:gnm(k)||g[0].a.name,amount:Math.round(g.reduce((t,x)=>t+x.amount,0)*100)/100,date:ds[0]||'',date2:ds[ds.length-1]||'',rec:false})}
+    else U.push(o)}
+  U.sort(alCmp);
   const box=$('#alList'),ae=document.activeElement;if(ae&&box.contains(ae)&&ae.matches('input,select'))return;
-  const edSeen=new Set();box.innerHTML=L.length?L.map(o=>{const a=o.a,ed=ALEDIT===a.id&&!edSeen.has(a.id)&&!!edSeen.add(a.id),id=esc(a.id),late=o.date&&o.date<isoToday();
-    return `<div class="row strow${ed?' on':''}" data-alopen="${id}" style="grid-template-columns:minmax(0,1fr) auto auto"><div class="what"><div class="alname">${o.rec?'<span class="chip">Her ay</span>':''}${esc(a.name)}</div><small class="${late?'neg':''}">${esc(when(o)+(a.src?' · harcamadan':''))} <span class="stedit">✎</span></small></div>
-    <div class="amt${o.amount<0?' neg':''}">${money(o.amount)}</div><span class="alacts">${o.rec?`<button class="del ok" data-aldone="${id}" data-m="${o.m||M}" aria-label="Bu ayki tahsil edildi">✓</button>`:`<button class="del ok" data-alpaid="${id}" aria-label="Tahsil edildi">✓</button>`}</span></div>
-    ${ed?alEditBox(a):''}`}).join('')
+  const edSeen=new Set(),rng=o=>{if(!o.date)return 'Tarihsiz';const f=iso=>new Date(iso+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
+    if(o.date===o.date2)return f(o.date);const d1=new Date(o.date+'T00:00'),d2=new Date(o.date2+'T00:00');
+    return d1.getMonth()===d2.getMonth()?d1.getDate()+'–'+f(o.date2):f(o.date)+' – '+f(o.date2)};
+  $('#alMode').hidden=!ALMODE;$('#alList').classList.toggle('almode',ALMODE);
+  const rowH=(o,sub)=>{const a=o.a,ed=!ALMODE&&ALEDIT===a.id&&!edSeen.has(a.id)&&!!edSeen.add(a.id),id=esc(a.id),late=o.date&&o.date<isoToday();
+    const act=ALMODE?(eg(a)?`<button type="button" class="del" data-alout="${id}" aria-label="Gruptan çıkar">×</button>`:'')+`<button type="button" class="algh" data-alh="${id}" aria-label="Sürükle">⠿</button>`
+      :(o.rec?`<button class="del ok" data-aldone="${id}" data-m="${o.m||M}" aria-label="Bu ayki tahsil edildi">✓</button>`:`<button class="del ok" data-alpaid="${id}" aria-label="Tahsil edildi">✓</button>`);
+    return `<div class="row strow${ed?' on':''}${sub?' algsub':''}" ${ALMODE?`data-aldrop="row:${id}"`:`data-alopen="${id}"`} data-alrow="${id}" style="grid-template-columns:minmax(0,1fr) auto auto"><div class="what"><div class="alname">${o.rec?'<span class="chip">Her ay</span>':''}${esc(a.name)}</div><small class="${late?'neg':''}">${esc(when(o)+(a.src?' · harcamadan':''))} ${ALMODE?'':'<span class="stedit">✎</span>'}</small></div>
+    <div class="amt${o.amount<0?' neg':''}">${money(o.amount)}</div><span class="alacts">${act}</span></div>
+    ${ed?alEditBox(a):''}`};
+  box.innerHTML=U.length?U.map(o=>{
+    if(!o.grp)return rowH(o,false);
+    const op=ALMODE||ALGRP.has(o.key),k=esc(o.key);
+    return `<div class="row strow algrp" ${ALMODE?`data-aldrop="grp:${k}"`:`data-algrp="${k}"`} style="grid-template-columns:minmax(0,1fr) auto auto"><div class="what"><div class="alname">${ALMODE?`<input class="algname" data-algname="${k}" value="${esc(o.name)}" maxlength="60" aria-label="Grup adı">`:esc(o.name)}</div><small>${o.items.length} kalem · ${esc(rng(o))}</small></div>
+    <div class="amt${o.amount<0?' neg':''}">${money(o.amount)}</div><span class="alacts"><span class="algch" aria-hidden="true">${op?'▾':'▸'}</span></span></div>`
+    +(op?o.items.map(x=>rowH(x,true)).join('')+(ALMODE?'':`<div class="row algall"><button type="button" class="btn ghost" data-alpaidall="${esc(o.items.map(x=>x.a.id).join(','))}">Hepsini tahsil et</button></div>`):'')}).join('')
     :`<div class="empty">${esc(monthName(M))} için alacak yok.</div>`;
 }
+/* ---- birleştirme modu ---- */
+let ALMODE=false,ALDRAFT={},ALDRAFTN={},alLP=null;
+const alModeOff=()=>{ALMODE=false;ALDRAFT={};ALDRAFTN={};render()};
+function alMerge(id,target){const i=target.indexOf(':'),t=target.slice(0,i),k=target.slice(i+1);let g;
+  if(t==='grp')g=k;else{const x=S.al.find(z=>z.id===k);if(!x||k===id)return;g=(k in ALDRAFT?ALDRAFT[k]:(x.grp||''));if(!g){g=uid();ALDRAFT[k]=g;ALDRAFTN[g]=x.name}}
+  ALDRAFT[id]=g;render()}
+document.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('[data-alh]');
+  if(h&&ALMODE){e.preventDefault();const id=h.dataset.alh;let cur=null;h.setPointerCapture(e.pointerId);
+    const mv=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),t=el&&el.closest('[data-aldrop]');
+      document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(t&&t.dataset.aldrop!=='row:'+id){t.classList.add('drop');cur=t.dataset.aldrop}else cur=null;
+      if(ev.clientY<110)window.scrollBy(0,-14);else if(ev.clientY>innerHeight-130)window.scrollBy(0,14)};
+    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+      document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(cur)alMerge(id,cur)};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);return}
+  const r=e.target.closest('#alList [data-alopen]');
+  if(!r||ALMODE||e.target.closest('button,input,select,a,label')||($('#alFBar')&&!$('#alFBar').hidden))return;
+  const x0=e.clientX,y0=e.clientY;clearTimeout(alLP);
+  alLP=setTimeout(()=>{alLP=null;ALMODE=true;ALDRAFT={};ALDRAFTN={};ALEDIT=null;window.__alsup=Date.now();try{getSelection().removeAllRanges()}catch(_){}try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}render()},500);
+  const cancel=ev=>{if(ev&&ev.type==='pointermove'&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<8)return;clearTimeout(alLP);alLP=null;
+    removeEventListener('pointermove',cancel);removeEventListener('pointerup',cancel);removeEventListener('pointercancel',cancel)};
+  addEventListener('pointermove',cancel);addEventListener('pointerup',cancel);addEventListener('pointercancel',cancel)});
+addEventListener('click',e=>{if(window.__alsup&&Date.now()-window.__alsup<700&&e.target.closest('#alList')){e.stopPropagation();e.preventDefault()}},true);
+addEventListener('contextmenu',e=>{if(e.target.closest('#alList .strow'))e.preventDefault()});
+addEventListener('selectstart',e=>{if(alLP||ALMODE)e.preventDefault()});
+document.addEventListener('input',e=>{const n=e.target.closest('[data-algname]');if(n&&ALMODE)ALDRAFTN[n.dataset.algname]=n.value});
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-alcancelmode]')){alModeOff();return}
+  const o=e.target.closest('[data-alout]');if(o&&ALMODE){ALDRAFT[o.dataset.alout]='';render();return}
+  if(e.target.closest('[data-alsavemode]')&&db){
+    const eff=a=>a.id in ALDRAFT?ALDRAFT[a.id]:(a.grp||''),cnt={};S.al.forEach(a=>{const g=eff(a);if(g)cnt[g]=(cnt[g]||0)+1});
+    const b=db.batch();let n=0;
+    for(const a of S.al){let g=eff(a);if(g&&cnt[g]<2)g='';
+      const fn=g?(((ALDRAFTN[g]!==undefined?ALDRAFTN[g]:a.gname)||'').trim()||(S.al.find(z=>eff(z)===g)||a).name):'';
+      if((a.grp||'')===g&&(a.gname||'')===fn)continue;
+      const nw={...stripId(a)};delete nw.grp;delete nw.gname;if(g){nw.grp=g;nw.gname=fn}
+      b.set(db.collection('alacak').doc(a.id),nw);n++}
+    ALMODE=false;ALDRAFT={};ALDRAFTN={};render();
+    if(n)b.commit().then(()=>toast('Gruplar kaydedildi.')).catch(err=>showBanner(errText(err)));return}
+});
 document.addEventListener('click',e=>{
   const k=e.target.closest('[data-spskip]');if(k&&db){const x=S.sp.find(v=>v.id===k.dataset.spskip);if(!x)return;const old=stripId(x);spOpen.clear();
     db.collection('spend').doc(x.id).set({...old,skip:[...(old.skip||[]),k.dataset.m]}).catch(err=>showBanner(errText(err)));toast(`${monthName(k.dataset.m)} atlandı.`,()=>db.collection('spend').doc(x.id).set(old));return}
@@ -1963,7 +2026,7 @@ document.addEventListener('click',e=>{
     db.collection('spend').doc(x.id).set({...old,stop:t.dataset.m}).catch(err=>showBanner(errText(err)));toast(`Düzenli harcama ${monthName(t.dataset.m)} itibarıyla durduruldu.`,()=>db.collection('spend').doc(x.id).set(old));return}});
 document.addEventListener('change',e=>{const c=e.target.closest('[data-sprepeat]');if(!c||!db)return;const x=S.sp.find(v=>v.id===c.dataset.sprepeat);if(!x)return;const nw={...stripId(x)};
   if(c.checked){nw.repeat=true;delete nw.stop}else delete nw.repeat;db.collection('spend').doc(x.id).set(nw).catch(err=>showBanner(errText(err)))});
-let ALEDIT=null,ALPEDIT=null;
+let ALEDIT=null,ALPEDIT=null,ALGRP=new Set();try{ALGRP=new Set(JSON.parse(sessionStorage.getItem('kasa.alg')||'[]'))}catch(e){}
 /* Excel gibi sıralama: başlığa dokun → o sütuna göre; tekrar dokun → ters. Tarihsizler tarih sıralamasında hep en sonda. */
 let ALSORT={k:'date',d:1};try{const v=JSON.parse(localStorage.getItem('kasa.alsort')||'null');if(v&&['date','name','amount','st'].includes(v.k))ALSORT={k:v.k,d:v.d<0?-1:1}}catch(e){}
 function alCmp(x,y){const{k,d}=ALSORT,amt=o=>o.amount??o.a.amount,op=o=>o.open!==false;
@@ -2038,6 +2101,10 @@ function renderAlPaid(){
 }
 {const f=$('#alPaidFold');try{if(localStorage.getItem('kasa.alpaid')==='1')f.open=true}catch(e){}f.addEventListener('toggle',()=>{try{localStorage.setItem('kasa.alpaid',f.open?'1':'0')}catch(e){}})}
 document.addEventListener('click',e=>{
+  const ga=e.target.closest('[data-alpaidall]');if(ga&&db){const as=ga.dataset.alpaidall.split(',').map(id=>S.al.find(x=>x.id===id)).filter(Boolean);if(!as.length)return;const olds=as.map(a=>stripId(a)),b=db.batch(),d=isoToday();
+    as.forEach(a=>b.set(db.collection('alacak').doc(a.id),{...stripId(a),paid:d}));b.commit().catch(err=>showBanner(errText(err)));
+    toast(`${as[0].name}: ${as.length} kalem tahsil edildi.`,()=>{const u=db.batch();as.forEach((a,i)=>u.set(db.collection('alacak').doc(a.id),olds[i]));u.commit().catch(err=>showBanner(errText(err)))});return}
+  const gr=e.target.closest('[data-algrp]');if(gr&&!e.target.closest('button,input,select,a')){const k=gr.dataset.algrp;ALGRP.has(k)?ALGRP.delete(k):ALGRP.add(k);try{sessionStorage.setItem('kasa.alg',JSON.stringify([...ALGRP]))}catch(_){}render();return}
   const pd=e.target.closest('[data-alpaid]');if(pd&&db){const a=S.al.find(x=>x.id===pd.dataset.alpaid);if(!a)return;const old=stripId(a);
     db.collection('alacak').doc(a.id).set({...old,paid:isoToday()}).catch(err=>showBanner(errText(err)));
     toast(`${a.name}: tahsil edildi.`,()=>db.collection('alacak').doc(a.id).set(old));return}
