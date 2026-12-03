@@ -1191,7 +1191,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 93 · 4 Ara 03:10</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 94 · 4 Ara 03:25</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2090,11 +2090,9 @@ function stRow(x,showCard){const td=isoToday(),soon=addDays(td,5);const d=x.due?
   const amt=pend?`<span class="pendin"><input id="pa_${esc(x.id)}" inputmode="decimal" placeholder="Tutar" aria-label="Ekstre tutarı"><button class="mini" data-stamt="${esc(x.id)}">Kaydet</button></span>`
     :`<div class="amt${x.paid?' mut':''}">${money(x.amount)}</div>`;
   const ed=STEDIT===x.id&&STPAGE!==x.id,id=esc(x.id),cd=S.cards.find(c=>c.id===x.cardId),isLoan=!!cd&&cd.kind==='loan';
-  const ci=cutInfo(x,cd);let cutTx=ci?(ci.est?'Tahmini kesim ':'Kesim ')+dayMon(ci.cut):'',fark='';
-  if(!isLoan&&x.due){const sp=stSpend(x);cutTx+=(cutTx?' · ':'')+'dönem '+dayMon(sp.start)+' – '+dayMon(isoAdd(sp.end,-1));
-    if(x.amount>0){const df=Math.round((x.amount-sp.tot)*100)/100,ok=Math.abs(df)<.5;fark=`<span class="stfark ${ok?'ok':'warn'}">${ok?'tutuyor ✓':'fark '+(df>0?'+':'−')+money(Math.abs(df))}</span>`}}
+  const ci=cutInfo(x,cd);const cutTx=ci?(ci.est?'Tahmini kesim ':'Kesim ')+dayMon(ci.cut):'';
   return `<div class="row strow ${cls}${pend?' pend':''}${ed?' on':''}" data-stopen="${id}"><div class="date">${d?`<b>${String(d.getDate()).padStart(2,'0')}</b>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(d)}`:'<b>—</b>'}</div>
-    <div class="what"><div${x.paid?' class="mut"':''}>${showCard?esc(cn):(x.note?esc(x.note):(pend?'Ekstre bekleniyor':'Ekstre'))}</div><small>${st}${showCard&&x.note?' · '+esc(x.note):''} ${fark}<button type="button" class="stedit" data-stedit="${id}" aria-label="Ekstre ayarları">✎</button></small>${cutTx?`<small class="cutn">${cutTx}</small>`:''}${shiftNote(x)?`<small class="shiftn">${shiftNote(x)}</small>`:''}</div>
+    <div class="what"><div${x.paid?' class="mut"':''}>${showCard?esc(cn):(x.note?esc(x.note):(pend?'Ekstre bekleniyor':'Ekstre'))}</div><small>${st}${showCard&&x.note?' · '+esc(x.note):''} <button type="button" class="stedit" data-stedit="${id}" aria-label="Ekstre ayarları">✎</button></small>${cutTx?`<small class="cutn">${cutTx}</small>`:''}${shiftNote(x)?`<small class="shiftn">${shiftNote(x)}</small>`:''}</div>
     ${amt}<input type="checkbox" class="chk" id="st_${id}" data-stpaid="${id}" ${x.paid?'checked':''} ${pend?'disabled':''} aria-label="Ödendi olarak işaretle"></div>
   ${ed?stEditHtml(x):''}`}
 /* ---------- ekstre sayfası: dönem harcamaları, arama, süz, sıralama, ekleme ---------- */
