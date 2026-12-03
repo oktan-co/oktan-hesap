@@ -1178,7 +1178,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 90 · 4 Ara 01:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 91 · 4 Ara 01:55</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1815,6 +1815,8 @@ const spOpen=new Set();
    Serinin en son gerçek taksitinden sonrakiler gelecek aylara sanal kayıt olarak eklenir; gerçek taksit gelince (PDF/foto/elle) seri oradan devam eder. */
 const TKRE=/\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\)/;
 const tkOf=x=>{if(x.tk&&x.tk.n>1&&x.tk.i>=1&&x.tk.i<=x.tk.n)return x.tk;const m=TKRE.exec(x.note||'');if(m){const i=+m[1],n=+m[2];if(n>1&&n<=36&&i>=1&&i<=n)return{i,n}}return null};
+/* Taksit satırının sabit kimliği (sanal satırın id'si seri sonu değişince değişir; alacak bağı bununla kurulur) */
+const tkKey=x=>{const t=tkOf(x);return t?serOf(x)+'#'+t.i:null};
 const serOf=x=>{const t=tkOf(x);return x.ser||('d|'+(x.pay||'')+'|'+(t?t.n:0)+'|'+nfold(String(x.note||'').replace(TKRE,'')).slice(0,8)+'|'+Math.round(x.amount||0))};
 const tkOpts=n=>{const a=Array.from({length:12},(_,i)=>i+1);if(n>12)a.push(n);return a.map(v=>`<option value="${v}"${v===n?' selected':''}>${v===1?'Tek çekim':v+' taksit'}</option>`).join('')};
 function tkFindSer(r,pay,amt,pool){const cs=pool.filter(c=>{const t=tkOf(c);return t&&String(c.pay||'')===String(pay||'')&&t.n===r.tk.n&&t.i<r.tk.i&&!c.refund&&Math.abs((c.amount||0)-amt)<=Math.max(1,amt*.01)});
@@ -1835,7 +1837,7 @@ function expandSp(maxM){const out=[...S.sp];
      const mem=[...S.sp.filter(z=>!z.refund&&tkOf(z)&&serOf(z)===sk),...[...ov.values()].filter(o=>o.ser===sk)];
      const lt=mem.sort((p,q)=>q.date.localeCompare(p.date)||tkOf(q).i-tkOf(p).i)[0]||x,dd=Number(lt.date.slice(8,10));
      for(let j=t.i+1;j<=t.n;j++){const m=addM(m0,j-t.i);if(m>maxM)break;if(x.stop&&m>=x.stop)break;if((x.skip||[]).includes(m)||hit.has(x.id+'|'+j))continue;
-       out.push({...lt,id:x.id+'@t'+j,src:x.id,virt:m,tkv:true,tk:{i:j,n:t.n},date:`${m}-${String(Math.min(dd,dim(m))).padStart(2,'0')}`,created:0,note:String(lt.note||'').replace(TKRE,'').replace(/\(\s*taksit[^)]*\)/i,'').trim()})}}
+       out.push({...lt,ser:sk,id:x.id+'@t'+j,src:x.id,virt:m,tkv:true,tk:{i:j,n:t.n},date:`${m}-${String(Math.min(dd,dim(m))).padStart(2,'0')}`,created:0,note:String(lt.note||'').replace(TKRE,'').replace(/\(\s*taksit[^)]*\)/i,'').trim()})}}
    if(ov.size)for(let k=0;k<out.length;k++){const o=ov.get(out[k].id);if(o)out[k]=o}}
   for(const x of S.sp){if(!x.repeat||x.pay!=='cash')continue;let m=addM(x.date.slice(0,7),1);
     while(m<=maxM){if(x.stop&&m>=x.stop)break;if(!(x.skip||[]).includes(m))out.push({...x,id:x.id+'@'+m,src:x.id,virt:m,date:`${m}-${String(Math.min(Number(x.date.slice(8,10)),dim(m))).padStart(2,'0')}`,created:0});m=addM(m,1)}}
@@ -1880,14 +1882,14 @@ function renderSpend(M){
   const box=$('#spList');if(document.activeElement&&box.contains(document.activeElement)&&document.activeElement.matches('[data-spnote]'))return;
   const cn=id=>id==='cash'?'Nakit':id?((S.cards.find(c=>c.id===id)||{}).name||'Silinmiş kart'):'Kart seçilmedi';
   const alBySrc=new Map(S.al.filter(a=>a.src).map(a=>[a.src,a]));
-  box.innerHTML=list.length?list.map(x=>{const d=new Date(x.date+'T00:00');const nm=isNM(x);const op=spOpen.has(x.id);const lk=nm?alBySrc.get(x.id):null;
+  box.innerHTML=list.length?list.map(x=>{const d=new Date(x.date+'T00:00');const nm=isNM(x);const op=spOpen.has(x.id);const lk=nm?(alBySrc.get(x.id)||(tkOf(x)?alBySrc.get(tkKey(x)):null)):null;
     return `<div class="sprow"><button type="button" class="sphead" data-spopen="${esc(x.id)}" aria-expanded="${op}">
       <span class="date"><b>${String(d.getDate()).padStart(2,'0')}</b>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(d)}</span>
       <span style="min-width:0"><span class="sptitle">${esc(x.note||x.cat)}${x.refund?'<span class="sptag">İade</span>':''}${tkOf(x)?`<span class="sptag">Taksit ${tkOf(x).i}/${tkOf(x).n}</span>`:''}${nm?`<span class="sptag">${esc(nmName(x))}</span>`:''}${lk?(lk.paid?'<span class="sptag ok">Tahsil edildi</span>':'<span class="sptag al">Alacakta</span>'):''}${x.repeat?'<span class="sptag">Her ay</span>':''}</span>
         <span class="spsub">${esc(x.cat)} · ${esc(cn(x.pay))}</span></span>
       <span class="spc dcell">${esc(x.cat)}</span><span class="spk dcell">${esc(cn(x.pay))}</span>
       <span class="amt${x.refund?' pos':nm?' mut':''}">${x.refund?'+':''}${money(x.amount)}</span></button>
-      ${nm&&!lk&&!x.virt&&!x.refund?`<div class="spal"><button type="button" class="alsend" data-spal="${esc(x.id)}">→ Alacağa ekle</button></div>`:''}
+      ${nm&&!lk&&(!x.virt||x.tkv)&&!x.refund?`<div class="spal"><button type="button" class="alsend" data-spal="${esc(x.id)}">→ Alacağa ekle</button></div>`:''}
       ${op&&x.virt?`<div class="spedit"><p class="hint">${x.tkv?`Taksit ${x.tk.i}/${x.tk.n}: önceki taksitten kendiliğinden eklendi. Ekstreyi PDF ya da fotoğraftan yüklediğinde “Zaten kayıtlı” diye eşleşir. Bu taksit yoksa ya da farklıysa atlayabilirsin.`:`Düzenli harcama: her ayın ${Number(x.date.slice(8,10))}${daySuffix(Number(x.date.slice(8,10)))} tekrar eder. Tutarı, kategoriyi ya da açıklamayı ilk kaydından değiştirirsen her aya yansır.`}</p>
         <div class="acts"><button class="btn ghost" type="button" data-spskip="${esc(x.src)}" data-m="${x.virt}">Bu ayı atla</button><button class="btn ghost neg" type="button" data-spstop="${esc(x.src)}" data-m="${x.virt}">Bu aydan itibaren durdur</button></div>
       </div>`:op?`<div class="spedit">
@@ -2320,10 +2322,10 @@ document.addEventListener('change',async e=>{const s=e.target.closest('[data-spc
 document.addEventListener('change',async e=>{const s=e.target.closest('[data-spown]');if(!s||!db)return;const x=S.sp.find(v=>v.id===s.dataset.spown);if(!x||nmName(x)===s.value)return;
   const nw={...stripId(x)};if(s.value)nw.nm=s.value;else{delete nw.nm;if(NOT_MINE.has(nw.cat))nw.cat='Diğer'}
   s.disabled=true;try{await db.collection('spend').doc(x.id).set(nw)}catch(err){showBanner(errText(err));s.value=nmName(x)}finally{s.disabled=false}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-spal]');if(!b||!db)return;const x=S.sp.find(v=>v.id===b.dataset.spal);if(!x)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-spal]');if(!b||!db)return;const x=S.sp.find(v=>v.id===b.dataset.spal)||expandSp(addM(mk(today),48)).find(v=>v.id===b.dataset.spal&&v.tkv);if(!x)return;
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Eklemek için tekrar dokun';setTimeout(()=>{if(b.isConnected&&!b.disabled){b.classList.remove('arm');b.textContent='→ Alacağa ekle'}},3000);return}
-  const id='sp_'+x.id,who=nmName(x),what=x.note||(NOT_MINE.has(x.cat)?'':x.cat);b.disabled=true;
-  db.collection('alacak').doc(id).set({name:(who+(what?' · '+what:'')).slice(0,60),amount:Math.round(x.amount*100)/100,date:'',src:x.id,srcCat:who,srcDate:x.date,created:Date.now()}).catch(err=>{showBanner(errText(err));b.disabled=false});
+  const srcK=x.tkv?tkKey(x):x.id,id='sp_'+srcK,who=nmName(x),what=x.note||(NOT_MINE.has(x.cat)?'':x.cat);b.disabled=true;
+  db.collection('alacak').doc(id).set({name:(who+(what?' · '+what:'')).slice(0,60),amount:Math.round(x.amount*100)/100,date:'',src:srcK,srcCat:who,srcDate:x.date,created:Date.now()}).catch(err=>{showBanner(errText(err));b.disabled=false});
   toast('Alacaklara eklendi.',()=>db.collection('alacak').doc(id).delete())});
 document.addEventListener('change',async e=>{const s=e.target.closest('[data-spnote]');if(!s||!db)return;const x=S.sp.find(v=>v.id===s.dataset.spnote);const v=s.value.trim();if(!x||(x.note||'')===v)return;
   try{await db.collection('spend').doc(x.id).set({...stripId(x),note:v});s.blur()}catch(err){showBanner(errText(err));s.value=x.note||''}});
