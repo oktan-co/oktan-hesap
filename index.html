@@ -1178,7 +1178,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 90 · 4 Ara 01:25</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 90 · 4 Ara 01:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1830,11 +1830,12 @@ function expandSp(maxM){const out=[...S.sp];
      for(let j=1;j<=t.n;j++){if(j===t.i)continue;const m=addM(m0,j-t.i);
        const r=S.sp.find(z=>z!==x&&!ov.has(z.id)&&!z.refund&&!tkOf(z)&&String(z.pay||'')===String(x.pay||'')&&Math.abs((z.amount||0)-(x.amount||0))<.015&&z.date.slice(0,7)===m&&nk(z)===nk(x));
        if(r){ov.set(r.id,{...r,tk:{i:j,n:t.n},ser:serOf(x)});hit.add(x.id+'|'+j)}}}
-   for(const x of tails.values()){const t=tkOf(x),m0=x.date.slice(0,7),dd=Number(x.date.slice(8,10));
-     /* kategori ve "benim değil" bilgisi serinin en son girilmiş kaydından gelir (eski kayıtlarda farklı olabilir) */
-     const sk=serOf(x),lt=[x,...[...ov.values()].filter(o=>o.ser===sk)].sort((p,q)=>q.date.localeCompare(p.date))[0];
+   for(const x of tails.values()){const t=tkOf(x),m0=x.date.slice(0,7),sk=serOf(x);
+     /* Şablon: serinin en son girilmiş gerçek kaydı (taksit numarası bağlanmış taksitsiz kayıtlar dahil). Gelecek taksitler tarih günü, kart, tutar, açıklama, kategori ve "benim değil" dahil ondan kopyalanır. */
+     const mem=[...S.sp.filter(z=>!z.refund&&tkOf(z)&&serOf(z)===sk),...[...ov.values()].filter(o=>o.ser===sk)];
+     const lt=mem.sort((p,q)=>q.date.localeCompare(p.date)||tkOf(q).i-tkOf(p).i)[0]||x,dd=Number(lt.date.slice(8,10));
      for(let j=t.i+1;j<=t.n;j++){const m=addM(m0,j-t.i);if(m>maxM)break;if(x.stop&&m>=x.stop)break;if((x.skip||[]).includes(m)||hit.has(x.id+'|'+j))continue;
-       out.push({...x,cat:lt.cat,nm:lt.nm,id:x.id+'@t'+j,src:x.id,virt:m,tkv:true,tk:{i:j,n:t.n},date:`${m}-${String(Math.min(dd,dim(m))).padStart(2,'0')}`,created:0,note:String(x.note||'').replace(TKRE,'').replace(/\(\s*taksit[^)]*\)/i,'').trim()})}}
+       out.push({...lt,id:x.id+'@t'+j,src:x.id,virt:m,tkv:true,tk:{i:j,n:t.n},date:`${m}-${String(Math.min(dd,dim(m))).padStart(2,'0')}`,created:0,note:String(lt.note||'').replace(TKRE,'').replace(/\(\s*taksit[^)]*\)/i,'').trim()})}}
    if(ov.size)for(let k=0;k<out.length;k++){const o=ov.get(out[k].id);if(o)out[k]=o}}
   for(const x of S.sp){if(!x.repeat||x.pay!=='cash')continue;let m=addM(x.date.slice(0,7),1);
     while(m<=maxM){if(x.stop&&m>=x.stop)break;if(!(x.skip||[]).includes(m))out.push({...x,id:x.id+'@'+m,src:x.id,virt:m,date:`${m}-${String(Math.min(Number(x.date.slice(8,10)),dim(m))).padStart(2,'0')}`,created:0});m=addM(m,1)}}
