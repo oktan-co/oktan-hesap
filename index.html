@@ -1178,7 +1178,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 87 · 4 Ara 01:30</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 88 · 4 Ara 01:05</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1824,9 +1824,16 @@ function expandSp(maxM){const out=[...S.sp];
   {const tails=new Map();
    for(const x of S.sp){if(!x.pay||x.pay==='cash'||x.refund)continue;const t=tkOf(x);if(!t)continue;const k=serOf(x),o=tails.get(k);
      if(!o||t.i>tkOf(o).i||(t.i===tkOf(o).i&&x.date>o.date))tails.set(k,x)}
+   /* Aynı serinin taksitsiz girilmiş gerçek kayıtları (aynı kart, tutar, ay, işyeri): kendi taksit numarasını alır, o ay için sanal satır çıkmaz */
+   const ov=new Map(),hit=new Set(),nk=r=>nfold(String(r.note||'').replace(TKRE,'')).slice(0,5);
+   for(const x of tails.values()){const t=tkOf(x),m0=x.date.slice(0,7);
+     for(let j=1;j<=t.n;j++){if(j===t.i)continue;const m=addM(m0,j-t.i);
+       const r=S.sp.find(z=>z!==x&&!ov.has(z.id)&&!z.refund&&!tkOf(z)&&String(z.pay||'')===String(x.pay||'')&&Math.abs((z.amount||0)-(x.amount||0))<.015&&z.date.slice(0,7)===m&&nk(z)===nk(x));
+       if(r){ov.set(r.id,{...r,tk:{i:j,n:t.n},ser:serOf(x)});hit.add(x.id+'|'+j)}}}
    for(const x of tails.values()){const t=tkOf(x),m0=x.date.slice(0,7),dd=Number(x.date.slice(8,10));
-     for(let j=t.i+1;j<=t.n;j++){const m=addM(m0,j-t.i);if(m>maxM)break;if(x.stop&&m>=x.stop)break;if((x.skip||[]).includes(m))continue;
-       out.push({...x,id:x.id+'@t'+j,src:x.id,virt:m,tkv:true,tk:{i:j,n:t.n},date:`${m}-${String(Math.min(dd,dim(m))).padStart(2,'0')}`,created:0,note:String(x.note||'').replace(TKRE,'').trim()})}}}
+     for(let j=t.i+1;j<=t.n;j++){const m=addM(m0,j-t.i);if(m>maxM)break;if(x.stop&&m>=x.stop)break;if((x.skip||[]).includes(m)||hit.has(x.id+'|'+j))continue;
+       out.push({...x,id:x.id+'@t'+j,src:x.id,virt:m,tkv:true,tk:{i:j,n:t.n},date:`${m}-${String(Math.min(dd,dim(m))).padStart(2,'0')}`,created:0,note:String(x.note||'').replace(TKRE,'').replace(/\(\s*taksit[^)]*\)/i,'').trim()})}}
+   if(ov.size)for(let k=0;k<out.length;k++){const o=ov.get(out[k].id);if(o)out[k]=o}}
   for(const x of S.sp){if(!x.repeat||x.pay!=='cash')continue;let m=addM(x.date.slice(0,7),1);
     while(m<=maxM){if(x.stop&&m>=x.stop)break;if(!(x.skip||[]).includes(m))out.push({...x,id:x.id+'@'+m,src:x.id,virt:m,date:`${m}-${String(Math.min(Number(x.date.slice(8,10)),dim(m))).padStart(2,'0')}`,created:0});m=addM(m,1)}}
   return out}
