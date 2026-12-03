@@ -1178,7 +1178,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 88 · 4 Ara 01:05</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 89 · 4 Ara 01:15</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1839,7 +1839,7 @@ function expandSp(maxM){const out=[...S.sp];
   return out}
 function renderSpend(M){
   buildNoteCats();
-  const SPX=expandSp(M>mk(today)?M:mk(today));
+  const ftm=($('#fTo').value||'').slice(0,7),SPX=expandSp([M,mk(today),ftm].reduce((a,b)=>b>a?b:a)); // bitiş tarihi ileri bir aysa gelecek taksitler de listelensin
   const all=SPX.filter(x=>x.date.slice(0,7)===M),cur=all.filter(x=>!isNM(x)),other=all.filter(x=>isNM(x)),prevM=addM(M,-1);
   const prev=SPX.filter(x=>x.date.slice(0,7)===prevM&&!isNM(x)).reduce((a,x)=>a+sgn(x),0);
   const tot=cur.reduce((a,x)=>a+sgn(x),0),oTot=other.reduce((a,x)=>a+sgn(x),0);
