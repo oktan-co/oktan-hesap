@@ -317,7 +317,8 @@ nav svg{display:none}
 .mbar{justify-content:center;gap:12px}
 @media (max-width:999px){[data-panel=ozet]>.mbar{display:none}}
 .mbar #monthLbl{min-width:120px;text-align:center;font-family:var(--f-display);font-weight:600;font-size:17px}
-.nextpay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;text-decoration:none;color:inherit}
+.npl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;width:100%;margin-top:4px}.npl[hidden]{display:none}.npl span{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:10px;background:var(--sunk);min-width:0}.npl small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.npl b{font-size:14px;font-weight:600}
+.nextpay{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;text-decoration:none;color:inherit}
 .nextpay .np{display:grid;justify-items:end;gap:2px;text-align:right}
 .nextpay b{font-size:17px;font-weight:500}
 .nextpay:hover{background:var(--sunk)}
@@ -699,6 +700,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
     <a class="box nextpay" id="oNext" href="#" data-go="kart" hidden>
       <span class="eyebrow">Sıradaki kart ödemesi</span>
       <span class="np"><b class="num" id="oNextAmt">—</b><span id="oNextSub" class="hint"></span></span>
+      <span class="npl" id="oNextList" hidden></span>
     </a>
     <div class="box">
       <div class="kalan" style="padding-bottom:12px"><span class="eyebrow">Ana bakiye <button type="button" class="info" data-why aria-label="Nasıl hesaplanıyor?">i</button></span><span class="big" id="nAna" style="font-size:clamp(26px,7vw,34px)">—</span>
@@ -1194,7 +1196,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 97 · 4 Ara 01:50</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 98 · 4 Ara 02:00</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2170,9 +2172,12 @@ function renderCards(M,CH){
   const next=open.filter(x=>x.due&&x.amount>0).sort((a,b)=>a.due.localeCompare(b.due))[0];
   const cname=id=>(S.cards.find(c=>c.id===id)||{}).name||'Silinmiş kart';
   $('#kTotal').textContent=money(total);$('#kMonth').textContent=money(thisM);
-  if(next){const n=daysTo(next.due);$('#kNext').textContent=money(next.amount);$('#kNextSub').textContent=`${cname(next.cardId)} · ${new Date(next.due+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} · ${n<0?'gecikti':n===0?'bugün':n+' gün kaldı'}`}
+  const grp=next?open.filter(x=>x.due===next.due&&x.amount>0):[],gTot=Math.round(grp.reduce((a,x)=>a+x.amount,0)*100)/100,many=grp.length>1;
+  const gList=many?grp.map(x=>`<span><small>${esc(cname(x.cardId))}</small><b>${money(x.amount)}</b></span>`).join(''):'';
+  if(next){const n=daysTo(next.due),dl=`${new Date(next.due+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} · ${n<0?'gecikti':n===0?'bugün':n+' gün kaldı'}`;$('#kNext').textContent=money(many?gTot:next.amount);$('#kNextSub').textContent=many?dl:`${cname(next.cardId)} · ${dl}`}
   else{$('#kNext').textContent='—';$('#kNextSub').textContent=''}
-  {const o=$('#oNext');if(next){o.hidden=false;$('#oNextAmt').textContent=money(next.amount);$('#oNextSub').textContent=$('#kNextSub').textContent}else o.hidden=true}
+  {const l=$('#oNextList');l.innerHTML=gList;l.hidden=!many}
+  {const o=$('#oNext');if(next){o.hidden=false;$('#oNextAmt').textContent=money(many?gTot:next.amount);$('#oNextSub').textContent=$('#kNextSub').textContent}else o.hidden=true}
   /* En yakın son ödemesi olan kart üstte; açık ekstresi olmayanlar sonda (kendi sırasıyla) */
   const nearDue=c=>{const d=S.st.filter(x=>x.cardId===c.id&&!x.paid&&x.due).map(x=>x.due).sort()[0];return d||'9999-99-99'};
   const cardsSorted=S.cards.map((c,i)=>({c,i,d:nearDue(c)})).sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i).map(x=>x.c);
