@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Oktan Hesap Takip</title>
-<meta name="theme-color" content="#1e5a48">
+<meta name="theme-color" content="#2563eb">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e5a48'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='30' fill='white' text-anchor='middle'%3E%E2%82%BA%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='30' fill='white' text-anchor='middle'%3E%E2%82%BA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -32,18 +32,18 @@ img{max-width:100%}
 <style>
 /* Layout: sticky month bar + tab strip, single column of ledgers (max 760px); summary first, detail below */
 :root{
-  --bg:#f2f4f0; --surface:#ffffff; --sunk:#e8ece6; --ink:#16201b; --muted:#5d6a63; --line:#d9dfd8;
-  --accent:#1e5a48; --accent-ink:#ffffff; --gold:#9a6f17; --silver:#6b7480; --neg:#b0392c; --pos:#2a7549;
-  --f-display:"Familjen Grotesk",ui-sans-serif,system-ui,sans-serif;
-  --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
-  --f-num:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bg:#f6f7f9; --surface:#ffffff; --sunk:#f0f2f5; --ink:#0f172a; --muted:#64748b; --line:#e8eaee;
+  --accent:#2563eb; --accent-ink:#ffffff; --gold:#b7791f; --silver:#6b7480; --neg:#dc2626; --pos:#16a34a;
+  --f-display:Inter,ui-sans-serif,system-ui,sans-serif;
+  --f-body:Inter,ui-sans-serif,system-ui,sans-serif;
+  --f-num:Inter,ui-sans-serif,system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#101513; --surface:#18201c; --sunk:#141a17; --ink:#e6ece8; --muted:#93a19a; --line:#29332e;
-  --accent:#71c3a3; --accent-ink:#0d1a15; --gold:#e1b558; --silver:#b5bec9; --neg:#ef7d6f; --pos:#71cf98; color-scheme:dark}}
+  --bg:#0f1115; --surface:#181b21; --sunk:#13161b; --ink:#e8eaee; --muted:#98a1ae; --line:#272b33;
+  --accent:#6ea0ff; --accent-ink:#0b1220; --gold:#e1b558; --silver:#b5bec9; --neg:#ef7d6f; --pos:#71cf98; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#101513; --surface:#18201c; --sunk:#141a17; --ink:#e6ece8; --muted:#93a19a; --line:#29332e;
-  --accent:#71c3a3; --accent-ink:#0d1a15; --gold:#e1b558; --silver:#b5bec9; --neg:#ef7d6f; --pos:#71cf98; color-scheme:dark}
+  --bg:#0f1115; --surface:#181b21; --sunk:#13161b; --ink:#e8eaee; --muted:#98a1ae; --line:#272b33;
+  --accent:#6ea0ff; --accent-ink:#0b1220; --gold:#e1b558; --silver:#b5bec9; --neg:#ef7d6f; --pos:#71cf98; color-scheme:dark}
 
 *{box-sizing:border-box}
 #siteUpd{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:center;gap:12px;background:#fef3c7;color:#92400e;border-bottom:1px solid #d97706;padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px;font-size:14px;font-weight:700}#siteUpd button{border:0;border-radius:14px;background:#d97706;color:#fff;padding:6px 16px;font-weight:700;font-size:14px;cursor:pointer}body.upd{padding-top:44px}
@@ -77,7 +77,7 @@ main{padding-block:20px 60px;display:grid;gap:22px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sec-h h2{font-size:17px}
 .eyebrow{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.box{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.box{background:var(--surface);border:0;border-radius:16px;box-shadow:0 1px 3px rgb(15 23 42/.07)}
 .pad{padding:14px 16px}
 .hint{color:var(--muted);font-size:13.5px;margin:0}
 
@@ -1152,7 +1152,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <div class="thm" id="thMode"><button type="button" data-mode="auto">Otomatik</button><button type="button" data-mode="light">Açık</button><button type="button" data-mode="dark">Koyu</button></div>
       <p class="hint">Otomatik, telefonunun ya da bilgisayarının açık/koyu ayarını izler.</p>
       <h3>Renk</h3>
-      <div class="sws" id="thAccent"><button type="button" data-accent="yesil" style="--c:#1e5a48"><i></i>Yeşil</button><button type="button" data-accent="mavi" style="--c:#1f4f8a"><i></i>Mavi</button><button type="button" data-accent="mor" style="--c:#5b3a8c"><i></i>Mor</button><button type="button" data-accent="bordo" style="--c:#8a2b3c"><i></i>Bordo</button><button type="button" data-accent="turuncu" style="--c:#a14a12"><i></i>Turuncu</button><button type="button" data-accent="turkuaz" style="--c:#0f6670"><i></i>Turkuaz</button><button type="button" data-accent="grafit" style="--c:#3a4048"><i></i>Grafit</button></div>
+      <div class="sws" id="thAccent"><button type="button" data-accent="yesil" style="--c:#2563eb"><i></i>Mavi</button><button type="button" data-accent="mavi" style="--c:#1f4f8a"><i></i>Lacivert</button><button type="button" data-accent="mor" style="--c:#5b3a8c"><i></i>Mor</button><button type="button" data-accent="bordo" style="--c:#8a2b3c"><i></i>Bordo</button><button type="button" data-accent="turuncu" style="--c:#a14a12"><i></i>Turuncu</button><button type="button" data-accent="turkuaz" style="--c:#0f6670"><i></i>Turkuaz</button><button type="button" data-accent="grafit" style="--c:#3a4048"><i></i>Grafit</button></div>
       <p class="hint">Seçimin bu cihazda saklanır.</p>
     </div>
     <form class="box setf" id="aiForm" data-setpane="ai" hidden>
@@ -1194,7 +1194,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 96 · 4 Ara 01:45</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 97 · 4 Ara 01:50</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2811,7 +2811,7 @@ function applyTheme(){let m='auto',a='yesil';try{m=localStorage.getItem('kasa.th
   if(a==='yesil')r.removeAttribute('data-accent');else r.setAttribute('data-accent',a);
   $$('#thMode [data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
   $$('#thAccent [data-accent]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accent===a));
-  const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=getComputedStyle(r).getPropertyValue('--surface').trim()||'#1e5a48'}
+  const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=getComputedStyle(r).getPropertyValue('--surface').trim()||'#2563eb'}
 $('#thMode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;try{localStorage.setItem('kasa.theme',b.dataset.mode)}catch(e){}applyTheme()});
 $('#thAccent').addEventListener('click',e=>{const b=e.target.closest('[data-accent]');if(!b)return;try{localStorage.setItem('kasa.accent',b.dataset.accent)}catch(e){}applyTheme()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
