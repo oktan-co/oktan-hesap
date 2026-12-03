@@ -317,8 +317,8 @@ nav svg{display:none}
 .mbar{justify-content:center;gap:12px}
 @media (max-width:999px){[data-panel=ozet]>.mbar{display:none}}
 .mbar #monthLbl{min-width:120px;text-align:center;font-family:var(--f-display);font-weight:600;font-size:17px}
-.npl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;width:100%;margin-top:4px}.npl[hidden]{display:none}.npl span{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:10px;background:var(--sunk);min-width:0}.npl small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.npl b{font-size:14px;font-weight:600}
-.nextpay{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;text-decoration:none;color:inherit}
+.npl{display:grid;gap:0;justify-items:end;margin-top:2px}.npl[hidden]{display:none}.npl span{display:flex;gap:8px;white-space:nowrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.nextpay .npl b{font-size:12px;font-weight:500;color:var(--muted)}
+.nextpay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;text-decoration:none;color:inherit}
 .nextpay .np{display:grid;justify-items:end;gap:2px;text-align:right}
 .nextpay b{font-size:17px;font-weight:500}
 .nextpay:hover{background:var(--sunk)}
@@ -699,8 +699,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
     </div>
     <a class="box nextpay" id="oNext" href="#" data-go="kart" hidden>
       <span class="eyebrow">Sıradaki kart ödemesi</span>
-      <span class="np"><b class="num" id="oNextAmt">—</b><span id="oNextSub" class="hint"></span></span>
-      <span class="npl" id="oNextList" hidden></span>
+      <span class="np"><b class="num" id="oNextAmt">—</b><span id="oNextSub" class="hint"></span><span class="npl" id="oNextList" hidden></span></span>
     </a>
     <div class="box">
       <div class="kalan" style="padding-bottom:12px"><span class="eyebrow">Ana bakiye <button type="button" class="info" data-why aria-label="Nasıl hesaplanıyor?">i</button></span><span class="big" id="nAna" style="font-size:clamp(26px,7vw,34px)">—</span>
@@ -1196,7 +1195,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 98 · 4 Ara 02:00</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 99 · 4 Ara 02:10</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2173,7 +2172,7 @@ function renderCards(M,CH){
   const cname=id=>(S.cards.find(c=>c.id===id)||{}).name||'Silinmiş kart';
   $('#kTotal').textContent=money(total);$('#kMonth').textContent=money(thisM);
   const grp=next?open.filter(x=>x.due===next.due&&x.amount>0):[],gTot=Math.round(grp.reduce((a,x)=>a+x.amount,0)*100)/100,many=grp.length>1;
-  const gList=many?grp.map(x=>`<span><small>${esc(cname(x.cardId))}</small><b>${money(x.amount)}</b></span>`).join(''):'';
+  const gList=many?grp.map(x=>`<span>${esc(cname(x.cardId))} <b>${money(x.amount)}</b></span>`).join(''):'';
   if(next){const n=daysTo(next.due),dl=`${new Date(next.due+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})} · ${n<0?'gecikti':n===0?'bugün':n+' gün kaldı'}`;$('#kNext').textContent=money(many?gTot:next.amount);$('#kNextSub').textContent=many?dl:`${cname(next.cardId)} · ${dl}`}
   else{$('#kNext').textContent='—';$('#kNextSub').textContent=''}
   {const l=$('#oNextList');l.innerHTML=gList;l.hidden=!many}
