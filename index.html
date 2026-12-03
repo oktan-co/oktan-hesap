@@ -478,12 +478,14 @@ nav svg{display:none}
 .stedit{color:var(--muted);opacity:.85;margin-left:4px;background:none;border:0;padding:2px 6px;font:inherit;cursor:pointer;border-radius:6px}
 .strow{touch-action:pan-y}
 .stp>:not(#stPage){display:none!important}
-#stPage{display:grid;gap:10px;min-width:0}
+#stPage{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;max-width:100%;overflow-x:hidden}
+#stPage *{min-width:0}
 .stp-h{display:flex;align-items:center;gap:10px}.stp-h>div{flex:1;min-width:0}.stp-h b{display:block}.stp-h small{display:block;color:var(--muted)}
 .stp-ic{border:1px solid var(--line);font-family:inherit;background:none;color:inherit;border-radius:10px;min-width:40px;height:40px;font-size:20px;cursor:pointer;position:relative;flex:none;padding:0 8px}
 .stp-ic i{position:absolute;top:-6px;right:-6px;background:var(--accent);color:var(--bg,#000);font-style:normal;font-size:11px;border-radius:9px;min-width:18px;height:18px;line-height:18px;text-align:center}
-.stp-sum{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;background:var(--sunk);border-radius:10px;font-size:13px;flex-wrap:wrap}.stp-sum b{font-variant-numeric:tabular-nums}.stp-sum .ok b{color:var(--pos)}.stp-sum .warn b{color:var(--neg)}
-.stp-sel{max-width:46%;height:40px;font-size:13px}
+.stp-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px;background:var(--sunk);border-radius:10px}.stp-sum span{display:flex;flex-direction:column}.stp-sum small{font-size:11px;color:var(--muted)}.stp-sum b{font-size:13px;white-space:nowrap}.stp-sum b{font-variant-numeric:tabular-nums}.stp-sum .ok b{color:var(--pos)}.stp-sum .warn b{color:var(--neg)}
+.stp-bar input,.stp-sel{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:inherit;padding:0 12px;font:inherit;font-size:14px}
+.stp-sel{max-width:46%;font-size:13px}
 .stp-bar{display:flex;gap:8px;align-items:center}.stp-bar input{flex:1;min-width:0}
 .stp-chips,.stp-sort{display:flex;gap:6px;flex-wrap:wrap}
 .stp-chips button,.stp-sort button{border:1px solid var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
@@ -1191,7 +1193,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 94 · 4 Ara 03:25</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 95 · 4 Ara 03:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2131,7 +2133,7 @@ function stpHtml(x){const sp=stSpend(x),id=esc(x.id),cd=S.cards.find(c=>c.id===x
   const chip=(v,n)=>`<button type="button" data-stpown="${v}" aria-pressed="${STP.own===v}">${n}</button>`,tg=(k,n)=>`<button type="button" data-stptg="${k}" aria-pressed="${!!STP[k]}">${n}</button>`;
   const dDef=td>=sp.start&&td<sp.end?td:isoAdd(sp.end,-1),sk=STP.k+':'+STP.d;
   return `<div class="stp-h"><button type="button" class="stp-ic" data-stpback aria-label="Geri">←</button><div><b>${esc(mon)} ekstresi · ${esc(cd?cd.name:'Silinmiş kart')}</b><small>${dayMon(sp.start)} – ${dayMon(isoAdd(sp.end,-1))} · son ödeme ${dayMon(x.due)}</small></div><button type="button" class="stp-ic" data-stpadd aria-label="Harcama ekle">+</button><button type="button" class="stp-ic" data-stpset aria-label="Ekstre ayarları">⚙</button></div>
-  <div class="stp-sum"><span>Harcama <b>${money(sp.tot)}</b></span><span>Ekstre <b>${has?money(x.amount):'—'}</b></span><span class="${diff==null?'':ok?'ok':'warn'}">Fark <b>${diff==null?'—':ok?'✓':(diff>0?'+':'−')+money(Math.abs(diff))}</b></span></div>
+  <div class="stp-sum"><span><small>Harcama</small><b>${money(sp.tot)}</b></span><span><small>Ekstre</small><b>${has?money(x.amount):'—'}</b></span><span class="${diff==null?'':ok?'ok':'warn'}"><small>Fark</small><b>${diff==null?'—':ok?'✓':(diff>0?'+':'−')+money(Math.abs(diff))}</b></span></div>
   ${STEDIT===x.id?stEditHtml(x)+(!x.paid&&sp.tot>0&&!ok?`<button type="button" class="btn ghost" data-stuse="${id}">Harcama toplamını ekstre tutarı yap (${money(sp.tot)})</button>`:''):''}
   ${STP.add?`<form class="stp-panel" id="stpForm"><div class="grid">
     <label class="f"><span>Tutar (₺)</span><input name="amt" class="num" inputmode="decimal" placeholder="0,00" required></label>
