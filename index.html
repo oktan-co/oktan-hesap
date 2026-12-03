@@ -1164,7 +1164,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 84 · 1 Ara 13:22</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 85 · 3 Ara 23:52</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1817,9 +1817,9 @@ function renderSpend(M){
   const list=[...base].sort((a,b)=>{const A=keyOf(a),B=keyOf(b);return (A<B?-1:A>B?1:0)*SK.d||b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)});
   $('#spTHead').innerHTML=[['date','Tarih'],['note','Açıklama'],['cat','Kategori'],['pay','Kart'],['amount','Tutar']].map(([k,n])=>`<button type="button" data-spsort="${k}" class="${SK.k===k?'on':''}">${n}${SK.k===k?(SK.d<0?' ↓':' ↑'):''}</button>`).join('');
   const fnm=list.filter(isNM),fmine=list.filter(x=>!isNM(x)).reduce((a,x)=>a+sgn(x),0),fnmT=fnm.reduce((a,x)=>a+sgn(x),0);
-  const fnet=fnm.length?fmine:fmine+fnmT,fsplit=fnm.length?` · benim değil ${money(fnmT)}`:'';
-  $('#spFiltSum').textContent=fon?`Filtre açık · ${list.length} kayıt · benim ${money(fnet)}${fsplit}`.replace('benim '+money(fnet),fnm.length?'benim '+money(fnet):'net '+money(fnet)):'Tarih ve arama yoksa seçili ayın kayıtları listelenir.';
-  $('#spCount').textContent=list.length?list.length+' kayıt'+(fon?` · ${fnm.length?'benim':'net'} ${money(fnet)}${fsplit} (filtreli)`:''):'';
+  const ftot=fmine+fnmT,fbrk=fnm.length?`benim ${money(fmine)} · benim değil ${money(fnmT)}`:'';
+  $('#spFiltSum').innerHTML=fon?`Filtre açık · ${list.length} kayıt · <b>Toplam ${money(ftot)}</b>${fbrk?`<br>${fbrk}`:''}`:'Tarih ve arama yoksa seçili ayın kayıtları listelenir.';
+  $('#spCount').textContent=list.length?list.length+' kayıt'+(fon?` · Toplam ${money(ftot)}${fbrk?` · ${fbrk}`:''} (filtreli)`:''):'';
   for(const id of ['#spPay','#spImPay']){const el=$(id);const k=el.value;el.innerHTML=payOpts(k);}
   const box=$('#spList');if(document.activeElement&&box.contains(document.activeElement)&&document.activeElement.matches('[data-spnote]'))return;
   const cn=id=>id==='cash'?'Nakit':id?((S.cards.find(c=>c.id===id)||{}).name||'Silinmiş kart'):'Kart seçilmedi';
