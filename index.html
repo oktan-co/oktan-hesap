@@ -1198,7 +1198,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 101 · 4 Ara 02:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 102 · 4 Ara 03:00</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1988,12 +1988,16 @@ function alMerge(id,target){const i=target.indexOf(':'),t=target.slice(0,i),k=ta
 document.addEventListener('pointerdown',e=>{
   const h=e.target.closest('[data-alh]');
   if(h&&ALMODE){e.preventDefault();const id=h.dataset.alh;let cur=null;h.setPointerCapture(e.pointerId);
-    const mv=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),t=el&&el.closest('[data-aldrop]');
-      document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(t&&t.dataset.aldrop!=='row:'+id){t.classList.add('drop');cur=t.dataset.aldrop}else cur=null;
-      if(ev.clientY<110)window.scrollBy(0,-14);else if(ev.clientY>innerHeight-130)window.scrollBy(0,14)};
-    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+    let px=e.clientX,py=e.clientY,raf=0;
+    const hit=()=>{const el=document.elementFromPoint(px,py),t=el&&el.closest('[data-aldrop]');
+      document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(t&&t.dataset.aldrop!=='row:'+id){t.classList.add('drop');cur=t.dataset.aldrop}else cur=null};
+    const tick=()=>{const z=170,top=z+60,bot=innerHeight-z;let v=0;
+      if(py<top)v=-Math.min(18,(top-py)/z*18);else if(py>bot)v=Math.min(18,(py-bot)/z*18);
+      if(v){window.scrollBy(0,v);hit()}raf=requestAnimationFrame(tick)};
+    const mv=ev=>{px=ev.clientX;py=ev.clientY;hit()};
+    const up=()=>{cancelAnimationFrame(raf);h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
       document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(cur)alMerge(id,cur)};
-    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);return}
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);raf=requestAnimationFrame(tick);return}
   const r=e.target.closest('#alList [data-alopen]');
   if(!r||ALMODE||e.target.closest('button,input,select,a,label')||($('#alFBar')&&!$('#alFBar').hidden))return;
   const x0=e.clientX,y0=e.clientY;clearTimeout(alLP);
@@ -2231,6 +2235,8 @@ function stpRefreshList(){const x=STPAGE&&S.st.find(z=>z.id===STPAGE);if(!x)retu
      v('amt').value='';v('note').value='';v('tkon').checked=false;
      flash(msg,date>=p.start&&date<p.end?'Eklendi.':'Eklendi (tarih bu dönemin dışında).')}
    catch(err){flash(msg,errText(err),true)}})}
+let KSET=null;try{KSET=sessionStorage.getItem('kasa.kset')||null}catch(e){}
+document.addEventListener('click',e=>{const h=e.target.closest('[data-kset]');if(!h||e.target.closest('button,input,select,a'))return;const id=h.dataset.kset;KSET=KSET===id?null:id;try{sessionStorage.setItem('kasa.kset',KSET||'')}catch(_){}render()});
 function renderCards(M,CH){
   try{sessionStorage.setItem('kasa.ste',STEDIT||'')}catch(e){}
   const td=isoToday();const open=S.st.filter(x=>!x.paid);
@@ -2255,16 +2261,14 @@ function renderCards(M,CH){
     const deb=op.reduce((a,x)=>a+(x.amount||0),0);const spend=CH.filter(z=>z.cardId===c.id&&z.month===M).reduce((a,z)=>a+z.amount,0);
     const two=/^merve/i.test(c.name);
     const loan=c.kind==='loan',paidN=loan?(c.paidBase||0)+paid.length:0,rem=loan?Math.max(0,(c.total||0)-paidN):0,loanDone=loan&&rem===0;
-    return `<article class="ktile"><div class="ktile-h"><div class="mono${two?' m2':''}" aria-hidden="true">${esc(mono(c.name))}</div>
+    return `<article class="ktile"><div class="ktile-h" data-kset="${esc(c.id)}"><div class="mono${two?' m2':''}" aria-hidden="true">${esc(mono(c.name))}</div>
       <div style="min-width:0"><h3>${esc(c.name)}${loan?' <span class="kbadge">Kredi</span>':''}</h3><small>${loan?(loanDone?'Kredi bitti ✓':'Her ayın '+(c.dueDay||'?')+(c.dueDay?daySuffix(c.dueDay):'')+' · taksit '+(paidN+1)+'/'+c.total):(c.dueDay?'Son ödeme her ayın '+c.dueDay+daySuffix(c.dueDay):'Son ödeme günü girilmemiş')+(c.limit?' · limit '+money(c.limit):'')}</small></div>
       <div class="kdebt"><b class="${(loan?(rem?c.inst||0:0):deb)>0?'neg':'mut'}">${money(loan?(rem?c.inst||0:0):deb)}</b><span>${loan?'aylık taksit':'açık borç'}</span></div></div>
       ${op.length?op.map(x=>stRow(x)).join(''):`<div class="row" style="grid-template-columns:1fr"><span class="hint">${loan?(loanDone?'Tüm taksitler ödendi.':'Açık taksit yok.'):'Açık ekstre yok.'}</span></div>`}
       ${loan&&c.total?`<div class="kbar"><i style="width:${Math.min(100,Math.round(paidN/c.total*100))}%"></i></div>`:''}
-      <div class="kfoot"><span>${loan?(rem?'Kalan borç '+money(rem*(c.inst||0))+' · '+rem+' taksit kaldı':''):(spend?'Bu ay karta yazılan harcama '+money(spend):'')}</span>
-        <details><summary>${loan?'Kredi ayarları':'Kart ayarları'}</summary><div class="kset">
+      ${KSET===c.id?`<div class="kfoot"><div class="kset">
           <label>Son ödeme günü <input id="kd_${esc(c.id)}" data-kday="${esc(c.id)}" inputmode="numeric" value="${c.dueDay||''}"></label>
-          <button class="del" data-del="card" data-id="${esc(c.id)}" aria-label="Sil">${loan?'Krediyi sil':'Kartı sil'}</button></div>
-</details></div>
+          <button class="del" data-del="card" data-id="${esc(c.id)}" aria-label="Sil">${loan?'Krediyi sil':'Kartı sil'}</button></div></div>`:''}
     </article>`}).join('')
     :`<div class="box empty">Henüz kart yok. Aşağıdan kartını ekle.</div>`;
   {const pd=S.st.filter(x=>x.paid).map(x=>({x,pt:x.payTx?S.tx.find(t=>t.id===x.payTx):null})).sort((a,b)=>((b.pt&&b.pt.date)||b.x.due||'').localeCompare((a.pt&&a.pt.date)||a.x.due||''));
