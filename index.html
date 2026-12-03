@@ -484,6 +484,7 @@ nav svg{display:none}
 .stp-ic{border:1px solid var(--line);font-family:inherit;background:none;color:inherit;border-radius:10px;min-width:40px;height:40px;font-size:20px;cursor:pointer;position:relative;flex:none;padding:0 8px}
 .stp-ic i{position:absolute;top:-6px;right:-6px;background:var(--accent);color:var(--bg,#000);font-style:normal;font-size:11px;border-radius:9px;min-width:18px;height:18px;line-height:18px;text-align:center}
 .stp-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px;background:var(--sunk);border-radius:10px}.stp-sum span{display:flex;flex-direction:column}.stp-sum small{font-size:11px;color:var(--muted)}.stp-sum b{font-size:13px;white-space:nowrap}.stp-sum b{font-variant-numeric:tabular-nums}.stp-sum .ok b{color:var(--pos)}.stp-sum .warn b{color:var(--neg)}
+.stp-th{display:flex;align-items:center;gap:6px;padding:0 4px}.stp-th button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 8px;border-radius:8px;cursor:pointer}.stp-th button:nth-child(2){flex:1;text-align:left}.stp-th button.on{color:var(--accent);background:var(--sunk)}
 .stp-bar input,.stp-sel{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:inherit;padding:0 12px;font:inherit;font-size:14px}
 .stp-sel{max-width:46%;font-size:13px}
 .stp-bar{display:flex;gap:8px;align-items:center}.stp-bar input{flex:1;min-width:0}
@@ -1193,7 +1194,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 95 · 4 Ara 03:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 96 · 4 Ara 01:45</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2101,37 +2102,26 @@ function stRow(x,showCard){const td=isoToday(),soon=addDays(td,5);const d=x.due?
 let STPAGE=null;const STP0={q:'',own:'all',k:'date',d:-1,open:false,add:false,from:'',to:'',min:'',max:'',cat:'',ow:'',tk:false,al:false,iade:false},STP={...STP0};
 try{STPAGE=sessionStorage.getItem('kasa.stp')||null;Object.assign(STP,JSON.parse(sessionStorage.getItem('kasa.stps')||'{}'))}catch(e){}
 const stpSave=()=>{try{sessionStorage.setItem('kasa.stp',STPAGE||'');sessionStorage.setItem('kasa.stps',JSON.stringify(STP))}catch(e){}};
-const stpNF=()=>['from','to','min','max','cat','ow'].filter(k=>String(STP[k]||'').trim()).length+['tk','al','iade'].filter(k=>STP[k]).length+(STP.own!=='all'?1:0);
+if(!['date','note','amount'].includes(STP.k)){STP.k='date';STP.d=-1}if(STP.d!==1)STP.d=-1;
 function stpOpen(id){if(STPAGE!==id){Object.assign(STP,STP0)}STPAGE=id;STEDIT=null;stpSave();
   try{if(!(history.state&&history.state.stp))history.pushState({stp:1},'')}catch(e){}
   render();window.scrollTo(0,0)}
 function stpClose(){if(history.state&&history.state.stp){history.back();return}STPAGE=null;STEDIT=null;stpSave();render()}
 addEventListener('popstate',()=>{if(STPAGE&&!(history.state&&history.state.stp)){STPAGE=null;STEDIT=null;stpSave();render()}});
 try{if(STPAGE&&!(history.state&&history.state.stp))history.pushState({stp:1},'')}catch(e){}
-function stpFilter(rows,alBySrc){const q=STP.q.trim().toLocaleLowerCase('tr-TR'),mn=parseNum(STP.min),mx=parseNum(STP.max);
-  return rows.filter(r=>{
-    if(STP.own==='mine'&&isNM(r))return false;if(STP.own==='nm'&&!isNM(r))return false;
-    if(q&&![r.note,r.cat,nmName(r),r.refund?'iade':'',String(r.amount).replace('.',','),fmt2(r.amount||0)].join(' ').toLocaleLowerCase('tr-TR').includes(q))return false;
-    if(STP.from&&r.date<STP.from)return false;if(STP.to&&r.date>STP.to)return false;
-    if(mn>0&&r.amount<mn-.001)return false;if(mx>0&&r.amount>mx+.001)return false;
-    if(STP.cat&&r.cat!==STP.cat)return false;
-    if(STP.ow==='benim'&&isNM(r))return false;if(STP.ow&&STP.ow!=='benim'&&nmName(r)!==STP.ow)return false;
-    if(STP.tk&&!tkOf(r))return false;if(STP.iade&&!r.refund)return false;
-    if(STP.al&&!(alBySrc.get(r.id)||(tkOf(r)?alBySrc.get(tkKey(r)):null)))return false;
-    return true})}
-const STP_SORTS=[['date:-1','Tarih ↓ (yeni önce)'],['date:1','Tarih ↑ (eski önce)'],['note:1','Açıklama A → Z'],['note:-1','Açıklama Z → A'],['cat:1','Kategori A → Z'],['amount:1','Tutar ↑ (küçük önce)'],['amount:-1','Tutar ↓ (büyük önce)']];
+function stpFilter(rows){const q=STP.q.trim().toLocaleLowerCase('tr-TR');
+  return rows.filter(r=>!q||[r.note,r.cat,nmName(r),r.refund?'iade':'',String(r.amount).replace('.',','),fmt2(r.amount||0)].join(' ').toLocaleLowerCase('tr-TR').includes(q))}
 function stpResult(x){const sp=stSpend(x),alBySrc=new Map(S.al.filter(a=>a.src).map(a=>[a.src,a]));
-  const rows=stpFilter(sp.rows,alBySrc),K=STP.k,keyOf={date:r=>r.date,note:r=>(r.note||r.cat||'').toLocaleLowerCase('tr-TR'),cat:r=>(r.cat||'').toLocaleLowerCase('tr-TR'),amount:r=>sgn(r)}[K]||(r=>r.date);
+  const rows=stpFilter(sp.rows),K=STP.k,keyOf={date:r=>r.date,note:r=>(r.note||r.cat||'').toLocaleLowerCase('tr-TR'),amount:r=>sgn(r)}[K]||(r=>r.date);
   rows.sort((a,b)=>{const A=keyOf(a),B=keyOf(b);const c=typeof A==='string'?A.localeCompare(B,'tr'):A-B;return c*STP.d||b.date.localeCompare(a.date)});
   const cn=id=>id==='cash'?'Nakit':id?((S.cards.find(c=>c.id===id)||{}).name||'Silinmiş kart'):'Kart seçilmedi';
-  const tot=Math.round(rows.reduce((a,r)=>a+sgn(r),0)*100)/100,filt=stpNF()>0||STP.q.trim();
-  return `${filt?`<p class="hint" style="margin:0 0 6px">${rows.length} kayıt · ${money(tot)}</p>`:''}
-  <div class="box" style="padding:0;overflow:hidden">${rows.length?rows.map(r=>spListRow(r,alBySrc,cn,spOpen.has(r.id))).join(''):'<div class="empty">'+(sp.rows.length?'Filtreye uyan kayıt yok.':'Bu dönemde harcama yok.')+'</div>'}</div>`}
+  const tot=Math.round(rows.reduce((a,r)=>a+sgn(r),0)*100)/100,filt=!!STP.q.trim();
+  const th=(k,n)=>`<button type="button" data-stpsort="${k}"${STP.k===k?' class="on"':''}>${n}${STP.k===k?(STP.d>0?' ▲':' ▼'):''}</button>`;
+  return `<div class="stp-th">${th('date','Tarih')}${th('note','Açıklama')}${th('amount','Tutar')}</div>${filt?`<p class="hint" style="margin:0 0 6px">${rows.length} kayıt · ${money(tot)}</p>`:''}
+  <div class="box" style="padding:0;overflow:hidden">${rows.length?rows.map(r=>spListRow(r,alBySrc,cn,spOpen.has(r.id))).join(''):'<div class="empty">'+(sp.rows.length?'Aramaya uyan kayıt yok.':'Bu dönemde harcama yok.')+'</div>'}</div>`}
 function stpHtml(x){const sp=stSpend(x),id=esc(x.id),cd=S.cards.find(c=>c.id===x.cardId),has=x.amount>0,diff=has?Math.round((x.amount-sp.tot)*100)/100:null,ok=diff!=null&&Math.abs(diff)<.5,td=isoToday();
-  const mon=new Date(x.due+'T00:00').toLocaleDateString('tr-TR',{month:'long'}),nf=stpNF();
-  const cats=[...new Set(sp.rows.map(r=>r.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
-  const chip=(v,n)=>`<button type="button" data-stpown="${v}" aria-pressed="${STP.own===v}">${n}</button>`,tg=(k,n)=>`<button type="button" data-stptg="${k}" aria-pressed="${!!STP[k]}">${n}</button>`;
-  const dDef=td>=sp.start&&td<sp.end?td:isoAdd(sp.end,-1),sk=STP.k+':'+STP.d;
+  const mon=new Date(x.due+'T00:00').toLocaleDateString('tr-TR',{month:'long'});
+  const dDef=td>=sp.start&&td<sp.end?td:isoAdd(sp.end,-1);
   return `<div class="stp-h"><button type="button" class="stp-ic" data-stpback aria-label="Geri">←</button><div><b>${esc(mon)} ekstresi · ${esc(cd?cd.name:'Silinmiş kart')}</b><small>${dayMon(sp.start)} – ${dayMon(isoAdd(sp.end,-1))} · son ödeme ${dayMon(x.due)}</small></div><button type="button" class="stp-ic" data-stpadd aria-label="Harcama ekle">+</button><button type="button" class="stp-ic" data-stpset aria-label="Ekstre ayarları">⚙</button></div>
   <div class="stp-sum"><span><small>Harcama</small><b>${money(sp.tot)}</b></span><span><small>Ekstre</small><b>${has?money(x.amount):'—'}</b></span><span class="${diff==null?'':ok?'ok':'warn'}"><small>Fark</small><b>${diff==null?'—':ok?'✓':(diff>0?'+':'−')+money(Math.abs(diff))}</b></span></div>
   ${STEDIT===x.id?stEditHtml(x)+(!x.paid&&sp.tot>0&&!ok?`<button type="button" class="btn ghost" data-stuse="${id}">Harcama toplamını ekstre tutarı yap (${money(sp.tot)})</button>`:''):''}
@@ -2144,16 +2134,7 @@ function stpHtml(x){const sp=stSpend(x),id=esc(x.id),cd=S.cards.find(c=>c.id===x
     <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="chk" name="tkon"> Taksitli</label>
     <div class="grid"><label class="f"><span>Kaç taksit</span><select name="tkn">${tkOpts(2)}</select></label><label class="f"><span>Kaçıncı</span><input name="tki" class="num" type="number" min="1" max="36" value="1" inputmode="numeric"></label></div>
     <button class="btn" type="submit">Ekle</button><div class="msg"></div></form>`:''}
-  <div class="stp-bar"><input id="stpQ" type="search" value="${esc(STP.q)}" placeholder="Ara" aria-label="Ara"><button type="button" class="stp-ic" data-stpf aria-label="Süz" aria-pressed="${STP.open}">Süz${nf?'<i>'+nf+'</i>':''}</button><select class="stp-sel" data-stpsel aria-label="Sırala">${STP_SORTS.map(([v,n])=>`<option value="${v}"${v===sk?' selected':''}>${n}</option>`).join('')}</select></div>
-  ${STP.open?`<div class="stp-panel"><div class="stp-chips">${chip('all','Tümü')}${chip('mine','Benim')}${chip('nm','Benim değil')}</div><div class="grid">
-    <label class="f"><span>Başlangıç</span><input type="date" data-stpi="from" value="${esc(STP.from)}"></label>
-    <label class="f"><span>Bitiş</span><input type="date" data-stpi="to" value="${esc(STP.to)}"></label>
-    <label class="f"><span>Tutar en az</span><input class="num" inputmode="decimal" data-stpi="min" value="${esc(STP.min)}" placeholder="0,00"></label>
-    <label class="f"><span>Tutar en çok</span><input class="num" inputmode="decimal" data-stpi="max" value="${esc(STP.max)}" placeholder="0,00"></label>
-    <label class="f"><span>Kategori</span><select data-stpi="cat"><option value="">Tümü</option>${cats.map(c=>`<option${c===STP.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
-    <label class="f"><span>Sahip</span><select data-stpi="ow"><option value="">Tümü</option><option value="benim"${STP.ow==='benim'?' selected':''}>Benim</option>${[...NOT_MINE].map(c=>`<option${c===STP.ow?' selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
-    <div class="stp-chips">${tg('tk','Taksitli')}${tg('al','Alacakta olanlar')}${tg('iade','İadeler')}</div>
-    <button type="button" class="btn ghost" data-stpclr>Temizle</button></div>`:''}
+  <div class="stp-bar"><input id="stpQ" type="search" value="${esc(STP.q)}" placeholder="Harcama ara" aria-label="Harcama ara"></div>
   <div id="stpResult">${stpResult(x)}</div>`}
 function renderStPage(){const sec=document.querySelector('[data-panel=kart]'),box=$('#stPage');if(!sec||!box)return;
   const x=STPAGE&&S.st.find(z=>z.id===STPAGE&&z.due);
@@ -2161,20 +2142,15 @@ function renderStPage(){const sec=document.querySelector('[data-panel=kart]'),bo
   sec.classList.add('stp');box.hidden=false;stpSave();
   const ae=document.activeElement;if(ae&&box.contains(ae)&&ae.matches('input,select,textarea'))return;
   box.innerHTML=stpHtml(x)}
-function stpRefreshList(){const x=STPAGE&&S.st.find(z=>z.id===STPAGE);if(!x)return;const r=$('#stpResult');if(r)r.innerHTML=stpResult(x);stpSave();
-  const f=document.querySelector('[data-stpf]');if(f){const nf=stpNF();f.innerHTML='Süz'+(nf?'<i>'+nf+'</i>':'')}}
+function stpRefreshList(){const x=STPAGE&&S.st.find(z=>z.id===STPAGE);if(!x)return;const r=$('#stpResult');if(r)r.innerHTML=stpResult(x);stpSave()}
 {const pg=$('#stPage');
  pg.addEventListener('input',e=>{const t=e.target;
    if(t.id==='stpQ'){STP.q=t.value;stpRefreshList();return}
-   if(t.dataset&&t.dataset.stpsel!==undefined){const[k,d]=t.value.split(':');STP.k=k;STP.d=+d;stpRefreshList();return}
-   const k=t.dataset&&t.dataset.stpi;if(k){STP[k]=t.value;stpRefreshList()}});
+   });
  pg.addEventListener('click',e=>{const c=e.target.closest.bind(e.target);
    if(c('[data-stpback]')){stpClose();return}
    if(c('[data-stpset]')){STEDIT=STEDIT===STPAGE?null:STPAGE;render();return}
-   const ow=c('[data-stpown]');if(ow){STP.own=ow.dataset.stpown;stpSave();render();return}
-   const tg=c('[data-stptg]');if(tg){STP[tg.dataset.stptg]=!STP[tg.dataset.stptg];stpSave();render();return}
-   if(c('[data-stpf]')){STP.open=!STP.open;stpSave();render();return}
-   if(c('[data-stpclr]')){Object.assign(STP,{from:'',to:'',min:'',max:'',cat:'',ow:'',tk:false,al:false,iade:false});stpSave();render();return}
+   const so=c('[data-stpsort]');if(so){const k=so.dataset.stpsort;if(STP.k===k)STP.d=-STP.d;else{STP.k=k;STP.d=1}stpRefreshList();return}
    if(c('[data-stpadd]')){STP.add=!STP.add;stpSave();render();return}});
  pg.addEventListener('submit',async e=>{const f=e.target.closest('#stpForm');if(!f)return;e.preventDefault();
    const x=S.st.find(z=>z.id===STPAGE),msg=f.querySelector('.msg'),v=n=>f.elements[n];if(!x||!db)return;
