@@ -1198,7 +1198,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 106 · 5 Ara 01:30</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 107 · 5 Ara 01:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1326,7 +1326,7 @@ function estCut(due,c){if(!c||!(c.cutDay>=1)||!due)return '';const lim=isoAdd(du
 function nextDueCut(x,c){const cut=x.cut||estCut(x.due,c)||isoAdd(x.due,-cardGap(c)),nc=dayIn(monthAdd(cut.slice(0,7),1),c.cutDay),base=isoAdd(nc,cardGap(c));return {base,due:bizDay(base)}}
 function cutInfo(x,c){if(!c||c.kind==='loan'||x.paid||!x.due)return null;if(x.cut)return {cut:x.cut,est:false};
   if(c.cutDay>=1){const e=estCut(x.due,c);return e?{cut:e,est:true}:null}
-  if(x.fromStmt||!(c.dueDay>=1))return null;return {cut:isoAdd(cycleBase(x,c.dueDay),-(c.gap>=0?c.gap:10)),est:true}}
+  if(x.fromStmt||!(c.dueDay>=1))return null;return {cut:isoAdd(x.due,-cardGap(c)),est:true}} /* kesim = (kaymış) son ödeme − gün sayısı; Akbank'ta 6 ayın hepsi böyle */
 /* Yapay zekânın ekstreden okuduğu tarihleri doğrula */
 const isoOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v+'T00:00:00Z'))&&isoAdd(v,0)===v;
 function readStmtDates(arr,td){const found=new Map(),dd=(a,b)=>(Date.parse(a)-Date.parse(b))/864e5;
