@@ -922,7 +922,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
     </div>
     <div class="ktiles" id="cardList"></div>
-    <details class="howto"><summary>Nasıl çalışır?</summary><p class="hint">Kutucuğu işaretleyince ekstre ödenmiş sayılır: tutar bakiyeden düşer ve kartın bir sonraki ayki ekstresi, son ödeme gününe göre kendiliğinden açılır; o gün hafta sonu ya da resmi tatilse sonraki iş gününe kaydırılır. Kartın kesim günü girildiyse (kart başlığına dokun) kesim her ay o günde sabit sayılır; son ödeme kesimden sonra gelir, hafta sonu ya da tatilde kayar. Girilmediyse kesim, son ödemeden yaklaşık 10 gün önce tahmin edilir. Bankanın kaydırdığı kesimleri ekstre ayarlarından (⚙) elle yazabilirsin. Harcamalar bölümünden ekstrenin PDF’ini ya da fotoğrafını yükleyip kartı seçersen kesim ve son ödeme tarihi ekstrede yazdığı gibi işlenir. Ekstre gelince tutarını yazman yeterli.</p></details>
+    <details class="howto"><summary>Nasıl çalışır?</summary><p class="hint">Kutucuğu işaretleyince ekstre ödenmiş sayılır: tutar bakiyeden düşer ve kartın bir sonraki ayki ekstresi, son ödeme gününe göre kendiliğinden açılır; o gün hafta sonu ya da resmi tatilse sonraki iş gününe kaydırılır. Kartın kesim günü girildiyse (kart başlığına dokun) son ödeme kesimden gün sayısı kadar sonra gelir, hafta sonu ya da tatilde kayar; kesim de kayacaksa (Akbank, Garanti) “Hafta sonunda kesim de kayar” işaretlenir. Girilmediyse kesim, son ödemeden yaklaşık 10 gün önce tahmin edilir. Bankanın kaydırdığı kesimleri ekstre ayarlarından (⚙) elle yazabilirsin. Harcamalar bölümünden ekstrenin PDF’ini ya da fotoğrafını yükleyip kartı seçersen kesim ve son ödeme tarihi ekstrede yazdığı gibi işlenir. Ekstre gelince tutarını yazman yeterli.</p></details>
     <details class="fold"><summary>Borç / ekstre ekle</summary>
       <form class="inner" id="stForm">
         <div class="grid">
@@ -1198,7 +1198,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 107 · 5 Ara 01:40</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 108 · 5 Ara 01:50</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1321,8 +1321,10 @@ function holidayMove(x,day,td){if(x.paid||x.fromStmt||!x.due||!(day>=1)||x.due!=
 const cardGap=c=>c&&c.gap>=0?c.gap:10;
 /* Kartın kesim günü girilmişse: kesim her ay o günde sabit (hafta sonu kaymaz); son ödeme kesim+gap gün, tatilse sonraki iş günü.
    Tahmini kesim = son ödemeden gap gün önceki en yakın kesim günü. Ekstreden gelen gerçek tarihler her zaman önceliklidir. */
-function estCut(due,c){if(!c||!(c.cutDay>=1)||!due)return '';const lim=isoAdd(due,-cardGap(c)),m=due.slice(0,7);
+function estCut(due,c){if(!c||!(c.cutDay>=1)||!due)return '';if(c.cutShift)return isoAdd(due,-cardGap(c));const lim=isoAdd(due,-cardGap(c)),m=due.slice(0,7);
   return [0,-1,-2].map(n=>dayIn(monthAdd(m,n),c.cutDay)).find(d=>d<=lim)||''}
+/* ym ayının kesimi: kesim de kayan kartta, son ödeme hafta sonu/tatile denk gelirse kesim de aynı kadar kayar */
+function cutOfMonth(c,ym){const cut=dayIn(ym,c.cutDay);if(!c.cutShift)return cut;return isoAdd(bizDay(isoAdd(cut,cardGap(c))),-cardGap(c))}
 function nextDueCut(x,c){const cut=x.cut||estCut(x.due,c)||isoAdd(x.due,-cardGap(c)),nc=dayIn(monthAdd(cut.slice(0,7),1),c.cutDay),base=isoAdd(nc,cardGap(c));return {base,due:bizDay(base)}}
 function cutInfo(x,c){if(!c||c.kind==='loan'||x.paid||!x.due)return null;if(x.cut)return {cut:x.cut,est:false};
   if(c.cutDay>=1){const e=estCut(x.due,c);return e?{cut:e,est:true}:null}
@@ -2170,7 +2172,7 @@ try{STEDIT=sessionStorage.getItem('kasa.ste')||null}catch(e){}
 const stCutOf=x=>{if(x.cut)return x.cut;const c=S.cards.find(k=>k.id===x.cardId);return estCut(x.due,c)||isoAdd(x.due,-cardGap(c))};
 function stPeriod(x){const sib=S.st.filter(z=>z.cardId===x.cardId&&z.id!==x.id&&z.due&&z.due<x.due).sort((a,b)=>b.due.localeCompare(a.due))[0];
   const c=S.cards.find(k=>k.id===x.cardId),end=stCutOf(x);
-  let start=x.pcut||(sib&&sib.cut)||(c&&c.cutDay>=1?dayIn(monthAdd(end.slice(0,7),-1),c.cutDay):'')||(sib?stCutOf(sib):'');if(!start||!(start<end)||Date.parse(end)-Date.parse(start)>40*864e5)start=isoAdd(end,-30);return {start,end}}
+  let start=x.pcut||(sib&&sib.cut)||(c&&c.cutDay>=1?cutOfMonth(c,monthAdd(end.slice(0,7),-1)):'')||(sib?stCutOf(sib):'');if(!start||!(start<end)||Date.parse(end)-Date.parse(start)>40*864e5)start=isoAdd(end,-30);return {start,end}}
 function stSpend(x){const p=stPeriod(x);
   const rows=expandSp(p.end.slice(0,7)).filter(r=>String(r.pay||'')===x.cardId&&r.date>=p.start&&r.date<p.end).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
   return {...p,rows,tot:Math.round(rows.reduce((a,r)=>a+sgn(r),0)*100)/100}}
@@ -2299,6 +2301,7 @@ function renderCards(M,CH){
       ${loan&&c.total?`<div class="kbar"><i style="width:${Math.min(100,Math.round(paidN/c.total*100))}%"></i></div>`:''}
       ${KSET===c.id?`<div class="kfoot"><div class="kset">
           ${loan?'':`<label>Kesim günü <input id="kc_${esc(c.id)}" data-kcut="${esc(c.id)}" inputmode="numeric" value="${c.cutDay||''}"></label>`}
+          ${!loan&&c.cutDay>=1?`<label style="display:flex;gap:6px;align-items:center;flex-basis:100%"><input type="checkbox" class="chk" style="width:auto" data-kshift="${esc(c.id)}"${c.cutShift?' checked':''}> Hafta sonunda kesim de kayar</label>`:''}
           ${!loan&&c.cutDay>=1?'':`<label>Son ödeme günü <input id="kd_${esc(c.id)}" data-kday="${esc(c.id)}" inputmode="numeric" value="${c.dueDay||''}"></label>`}
           <button class="del" data-del="card" data-id="${esc(c.id)}" aria-label="Sil">${loan?'Krediyi sil':'Kartı sil'}</button></div></div>`:''}
     </article>`}).join('')
@@ -2450,6 +2453,9 @@ const stripId=o=>{const{id,...r}=o;return r};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-stamt]');if(!b||!db)return;const x=S.st.find(s=>s.id===b.dataset.stamt);if(!x)return;
   const v=parseNum($('#pa_'+x.id).value);if(!(v>0)){$('#pa_'+x.id).focus();return}
   b.disabled=true;try{await db.collection('statements').doc(x.id).set({...stripId(x),amount:Math.round(v*100)/100,pending:false})}catch(err){showBanner(errText(err));b.disabled=false}});
+document.addEventListener('change',async e=>{const cb=e.target.closest('[data-kshift]');if(!cb||!db)return;const c=S.cards.find(k=>k.id===cb.dataset.kshift);if(!c)return;
+  const nw={...stripId(c)};if(cb.checked)nw.cutShift=true;else delete nw.cutShift;
+  try{await db.collection('cards').doc(c.id).set(nw)}catch(err){showBanner(errText(err));cb.checked=!cb.checked}});
 document.addEventListener('change',async e=>{const inp=e.target.closest('[data-kcut]');if(!inp||!db)return;const c=S.cards.find(k=>k.id===inp.dataset.kcut);if(!c)return;
   const t=inp.value.trim(),v=parseInt(t,10),o=stripId(c);if(t&&!(v>=1&&v<=31)){inp.value=c.cutDay||'';return}
   const nw={...o};if(t)nw.cutDay=v;else delete nw.cutDay;
