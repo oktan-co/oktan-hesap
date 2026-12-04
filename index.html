@@ -1198,7 +1198,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 105 · 5 Ara 01:20</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 106 · 5 Ara 01:30</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2299,7 +2299,7 @@ function renderCards(M,CH){
       ${loan&&c.total?`<div class="kbar"><i style="width:${Math.min(100,Math.round(paidN/c.total*100))}%"></i></div>`:''}
       ${KSET===c.id?`<div class="kfoot"><div class="kset">
           ${loan?'':`<label>Kesim günü <input id="kc_${esc(c.id)}" data-kcut="${esc(c.id)}" inputmode="numeric" value="${c.cutDay||''}"></label>`}
-          <label>Son ödeme günü <input id="kd_${esc(c.id)}" data-kday="${esc(c.id)}" inputmode="numeric" value="${c.dueDay||''}"></label>
+          ${!loan&&c.cutDay>=1?'':`<label>Son ödeme günü <input id="kd_${esc(c.id)}" data-kday="${esc(c.id)}" inputmode="numeric" value="${c.dueDay||''}"></label>`}
           <button class="del" data-del="card" data-id="${esc(c.id)}" aria-label="Sil">${loan?'Krediyi sil':'Kartı sil'}</button></div></div>`:''}
     </article>`}).join('')
     :`<div class="box empty">Henüz kart yok. Aşağıdan kartını ekle.</div>`;
