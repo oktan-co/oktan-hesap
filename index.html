@@ -1198,7 +1198,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 104 · 5 Ara 01:10</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 105 · 5 Ara 01:20</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1624,8 +1624,12 @@ function saveStmt(id){const box=[...document.querySelectorAll('[data-steditbox]'
   if(isNaN(amount)||amount<0){flash(msg,'Tutarı sayı olarak gir.',true);return}
   if(x.paid&&!(amount>0)){flash(msg,'Ödenmiş ekstrenin tutarı sıfır olamaz; silmek istiyorsan Sil’e bas.',true);return}
   const old=stripId(x),nw={...old,amount:Math.round(amount*100)/100,due:v('due')||'',cardId:v('cardId')||x.cardId,note:v('note').trim(),pending:!x.paid&&!(amount>0)};
-  {const cv=v('cut'),pv=v('pcut');if(cv)nw.cut=cv;else delete nw.cut;if(pv)nw.pcut=pv;else delete nw.pcut}
-  if(nw.due!==(old.due||'')){delete nw.base;delete nw.fromStmt;nw.manual=true} // elle girilen tarih korunur (tatile denk gelen asıl gün hariç)
+  let auto=false;
+  {const cv=v('cut'),pv=v('pcut'),est=(cutInfo(x,S.cards.find(c=>c.id===x.cardId))||{}).cut||'',shown=x.cut||est;
+   if(cv&&(x.cut||cv!==est))nw.cut=cv;else delete nw.cut;if(pv)nw.pcut=pv;else delete nw.pcut;
+   /* Kesim değiştiyse ve son ödemeye elle dokunulmadıysa son ödeme kesim + gün sayısından yeniden hesaplanır */
+   if(cv&&cv!==shown&&v('due')===(old.due||'')){const raw=isoAdd(cv,cardGap(S.cards.find(c=>c.id===nw.cardId)));nw.due=bizDay(raw);nw.base=raw;auto=true}}
+  if(!auto&&nw.due!==(old.due||'')){delete nw.base;delete nw.fromStmt;nw.manual=true} // elle girilen tarih korunur (tatile denk gelen asıl gün hariç)
   const pt=x.paid&&x.payTx?S.tx.find(t=>t.id===x.payTx):null,oldPt=pt?stripId(pt):null;
   if(document.activeElement)document.activeElement.blur();STEDIT=null;render();
   const run=async(st,tx)=>{await db.collection('statements').doc(id).set(st);if(pt&&tx)await db.collection('tx').doc(pt.id).set(tx)};
@@ -2179,7 +2183,7 @@ function stEditHtml(x){const id=esc(x.id);return `<div class="fedit" data-stedit
       <label class="f"><span>Son ödeme tarihi</span><input type="date" data-se="due" value="${esc(x.due||'')}"></label>
       <label class="f"><span>Kart</span><select data-se="cardId">${S.cards.map(c=>`<option value="${esc(c.id)}"${c.id===x.cardId?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
       <label class="f"><span>Not</span><input data-se="note" value="${esc(x.note||'')}" maxlength="40" placeholder="isteğe bağlı"></label>
-      <label class="f"><span>Hesap kesim tarihi</span><input type="date" data-se="cut" value="${esc(x.cut||'')}"></label>
+      <label class="f"><span>Hesap kesim tarihi</span><input type="date" data-se="cut" value="${esc(x.cut||(cutInfo(x,S.cards.find(c=>c.id===x.cardId))||{}).cut||'')}"></label>
       <label class="f"><span>Önceki kesim tarihi</span><input type="date" data-se="pcut" value="${esc(x.pcut||'')}"></label>
     </div>
     ${x.paid?'<p class="hint">Bu ekstre ödendi olarak işaretli; tutarı değiştirirsen ödeme kaydı da güncellenir.</p>':''}
@@ -2307,6 +2311,7 @@ function renderCards(M,CH){
   const keep=$('#stCard').value;$('#stCard').innerHTML=cardsOnly().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')||'<option value="">Önce kart ekle</option>';
   if(cardsOnly().some(c=>c.id===keep))$('#stCard').value=keep;
   if(!$('#stGap').dataset.t)stSyncGap();
+  stSyncCut();
   renderStPage();
 }
 function addDays(iso,n){const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -2465,19 +2470,22 @@ function stCalc(){const cut=$('#stCut').value,gap=parseInt($('#stGap').value,10)
   if(!cut||!(gap>=0)){h.textContent='';return}
   const r=dueFromCut(cut,gap);$('#stDate').value=r.due;
   h.textContent=r.moved?`Kesim + ${gap} gün = ${trLong(r.raw)} (${r.why}) → son ödeme ${trLong(r.due)}`:`Kesim + ${gap} gün = son ödeme ${trLong(r.due)}`+(+r.due.slice(0,4)>2027?' · bayram tarihleri bu yıl için tabloda yok, tatile denk gelirse elle düzelt.':'')}
+function stSyncCut(){const c=S.cards.find(x=>x.id===$('#stCard').value),el=$('#stCut');if(!c||!(c.cutDay>=1)||(el.value&&!el.dataset.a))return;
+  const td=isoToday(),m=td.slice(0,7),cut=[0,-1].map(n=>dayIn(monthAdd(m,n),c.cutDay)).find(d=>d<=td);
+  if(cut&&el.value!==cut){el.value=cut;el.dataset.a='1';stCalc()}}
 function stSyncGap(){const c=S.cards.find(x=>x.id===$('#stCard').value);$('#stGap').value=(c&&c.gap>=0?c.gap:10)}
-$('#stCut').addEventListener('change',stCalc);
+$('#stCut').addEventListener('change',()=>{delete $('#stCut').dataset.a;stCalc()});
 $('#stGap').addEventListener('input',()=>{$('#stGap').dataset.t='1';stCalc()});
-$('#stCard').addEventListener('change',()=>{delete $('#stGap').dataset.t;stSyncGap();stCalc()});
+$('#stCard').addEventListener('change',()=>{delete $('#stGap').dataset.t;stSyncGap();stCalc();stSyncCut()});
 $('#stDate').addEventListener('change',()=>{if($('#stCut').value)$('#stCalc').textContent='Son ödeme tarihini elle değiştirdin.'});
 $('#stDate').value=isoToday();
 $('#stForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#stMsg');if(!need(msg))return;
   const amt=parseNum($('#stAmt').value);if(!$('#stCard').value){flash(msg,'Önce bir kart ekle.',true);return}
   if(!(amt>0)){flash(msg,'Ekstre tutarını gir (ör. 25.615,97).',true);return}
   try{const cutV=$('#stCut').value,gapV=parseInt($('#stGap').value,10);
-    await db.collection('statements').doc(uid()).set({cardId:$('#stCard').value,due:$('#stDate').value||'',note:$('#stNote').value.trim(),amount:amt,paid:false,created:Date.now(),...(cutV?{cut:cutV}:{})});
+    await db.collection('statements').doc(uid()).set({cardId:$('#stCard').value,due:$('#stDate').value||'',note:$('#stNote').value.trim(),amount:amt,paid:false,created:Date.now(),...(cutV&&!$('#stCut').dataset.a?{cut:cutV}:{})});
     {const c=S.cards.find(x=>x.id===$('#stCard').value);if(c&&gapV>=0&&gapV!==(c.gap>=0?c.gap:10))db.collection('cards').doc(c.id).update({gap:gapV}).catch(()=>{})}
-    $('#stCut').value='';$('#stCalc').textContent='';$('#stAmt').value='';$('#stNote').value='';flash(msg,'Ekstre eklendi.')}catch(err){flash(msg,errText(err),true)}});
+    $('#stCut').value='';delete $('#stCut').dataset.a;$('#stCalc').textContent='';$('#stAmt').value='';$('#stNote').value='';flash(msg,'Ekstre eklendi.')}catch(err){flash(msg,errText(err),true)}});
 $('#spCat').innerHTML=SP_GROUPS.filter((g,i)=>!(CAT_GROUPS[i]&&CAT_GROUPS[i].nm)).map(([g,cs])=>`<optgroup label="${esc(g)}">${cs.map(c=>`<option>${esc(c)}</option>`).join('')}</optgroup>`).join('');$('#spDate').value=isoToday();
 $('#spInst').innerHTML=Array.from({length:11},(_,i)=>`<option value="${i+2}">${i+2} taksit</option>`).join('');
 {const sy=()=>{const p=$('#spPay').value,card=!!p&&p!=='cash',on=card&&$('#spInstOn').checked;$('#spRepeatL').hidden=p!=='cash';$('#spInstC').hidden=!card;$('#spInstL').hidden=!on;$('#spInstH').hidden=!on};$('#spPay').addEventListener('change',sy);$('#spInstOn').addEventListener('change',sy);setInterval(sy,1500);sy()}
