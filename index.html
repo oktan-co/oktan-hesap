@@ -1201,7 +1201,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 110 · 10 Ara 17:45</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 110 · 10 Ara 17:55</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1428,12 +1428,18 @@ const physValue=()=>S.hold.filter(h=>h.src!=='fiba').reduce((a,h)=>a+(holdValue(
 function holdValue(h){const src=h.src==='fiba'?S.fiba:S.harem;const p=(src.items||{})[h.prod];return p&&p.alis?h.qty*p.alis:null}
 
 /* ---------- render ---------- */
-function setTab(t){if(t==='fon'||t==='maden'||t==='hesap'){S.yt=t;t='yatirim'}if(t!=='gecmis')S.prevTab=t;S.tab=t;try{sessionStorage.setItem('kasa.tab',t);localStorage.setItem('kasa.yt',S.yt)}catch(e){}
+function setTab(t,fromPop){if(t==='fon'||t==='maden'||t==='hesap'){S.yt=t;t='yatirim'}const prevT=S.tab;if(t!=='gecmis')S.prevTab=t;S.tab=t;
+  if(!fromPop&&TABHIST&&prevT!==t)try{history.pushState({tab:t},'')}catch(e){}try{sessionStorage.setItem('kasa.tab',t);localStorage.setItem('kasa.yt',S.yt)}catch(e){}
   $$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
   $$('[data-ytab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ytab===S.yt));
   $$('[data-panel]').forEach(p=>p.hidden=!(p.dataset.panel===t||(t==='yatirim'&&(p.dataset.panel===S.yt||(WIDE.matches&&(p.dataset.panel==='fon'||p.dataset.panel==='maden'||p.dataset.panel==='hesap'))))));
   document.querySelector('main').classList.toggle('yat2',t==='yatirim'&&WIDE.matches);
   $('#histBtn').setAttribute('aria-pressed',t==='gecmis');if(t==='gecmis')renderHist();}
+/* Geri tuşu / geri kaydırma: önce bir önceki sekmeye döner, en sonda Özet'e; Özet'teyken uygulamadan çıkar. */
+let TABHIST=false;
+try{const st=history.state;if(!st||!st.tab){history.replaceState({...(st||{}),tab:'ozet'},'');if(S.tab!=='ozet')history.pushState({tab:S.tab},'')}}catch(e){}
+TABHIST=true;
+addEventListener('popstate',e=>{const t=e.state&&e.state.tab;if(t&&t!==S.tab){setTab(t,true);render();window.scrollTo(0,0)}});
 /* ---------- servet geçmişi ---------- */
 const LOADED=new Set(),SNAP_NEED=['tx','cards','holdings','alacak','hesap','statements','fundtx','prices/funds','prices/harem','prices/fiba','settings/main'];
 let snapJ='',snapT=null,snapFn=null;
@@ -2202,11 +2208,11 @@ try{STPAGE=sessionStorage.getItem('kasa.stp')||null;Object.assign(STP,JSON.parse
 const stpSave=()=>{try{sessionStorage.setItem('kasa.stp',STPAGE||'');sessionStorage.setItem('kasa.stps',JSON.stringify(STP))}catch(e){}};
 if(!['date','note','amount'].includes(STP.k)){STP.k='date';STP.d=-1}if(STP.d!==1)STP.d=-1;
 function stpOpen(id){if(STPAGE!==id){Object.assign(STP,STP0)}STPAGE=id;STEDIT=null;stpSave();
-  try{if(!(history.state&&history.state.stp))history.pushState({stp:1},'')}catch(e){}
+  try{if(!(history.state&&history.state.stp))history.pushState({stp:1,tab:S.tab},'')}catch(e){}
   render();window.scrollTo(0,0)}
 function stpClose(){if(history.state&&history.state.stp){history.back();return}STPAGE=null;STEDIT=null;stpSave();render()}
 addEventListener('popstate',()=>{if(STPAGE&&!(history.state&&history.state.stp)){STPAGE=null;STEDIT=null;stpSave();render()}});
-try{if(STPAGE&&!(history.state&&history.state.stp))history.pushState({stp:1},'')}catch(e){}
+try{if(STPAGE&&!(history.state&&history.state.stp))history.pushState({stp:1,tab:S.tab},'')}catch(e){}
 function stpFilter(rows){const q=STP.q.trim().toLocaleLowerCase('tr-TR');
   return rows.filter(r=>!q||[r.note,r.cat,nmName(r),r.refund?'iade':'',String(r.amount).replace('.',','),fmt2(r.amount||0)].join(' ').toLocaleLowerCase('tr-TR').includes(q))}
 function stpResult(x){const sp=stSpend(x),alBySrc=new Map(S.al.filter(a=>a.src).map(a=>[a.src,a]));
@@ -2768,7 +2774,7 @@ async function camStart(){camStop();const seq=camSeq;$('#camErr').hidden=true;
     $('#camErrT').textContent=denied?'Kamera izni verilmemiş. İzin verip tekrar dene.':'Kamera açılamadı. Tekrar dene.';
     $('#camPerm').hidden=!(NATIVE&&denied);$('#camNativeBtn').hidden=!!NATIVE;$('#camErr').hidden=false}}
 function camOpen(){if(spCtl){flash($('#spImMsg'),'Önceki dosya okunuyor; bitince tekrar dene.');return}
-  camResume=false;camD.showModal();history.pushState({cam:1},'');camStart()}
+  camResume=false;camD.showModal();history.pushState({cam:1,tab:S.tab},'');camStart()}
 $('#spCamBtn').addEventListener('click',e=>{if(CAM_OK){e.preventDefault();camOpen()}});
 camV.addEventListener('playing',()=>{$('#camShot').disabled=false});
 $('#camShot').addEventListener('click',()=>{if(!camStream||!camV.videoWidth)return;$('#camShot').disabled=true;
