@@ -1201,7 +1201,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 110 · 10 Ara 17:30</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 110 · 10 Ara 17:45</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1364,7 +1364,7 @@ function firstDue(day,td){for(let n=-1;;n++){const base=dayIn(monthAdd(td.slice(
 function autoBase(x,day){if(x.fromStmt||x.manual||x.cut||!('pending' in x)||!x.due||!(day>=1))return '';
   const b=cycleBase(x,day);return b===dayIn(b.slice(0,7),day)&&(x.due===b||x.due===bizDay(b))?b:''}
 const S={pstat:{},ai:{},sp:[],tx:[],cards:[],hold:[],fdtx:[],fdp:{items:{}},al:[],grp:[],hb:[],st:[],harem:{items:{}},fiba:{items:{}},doviz:{items:{}},settings:{},month:mk(today),tab:'ozet'};
-S.yt='hesap';try{const gm=sessionStorage.getItem('kasa.month');if(/^\d{4}-\d\d$/.test(gm||''))S.month=gm}catch(e){}try{const y=localStorage.getItem('kasa.yt');if(y==='fon'||y==='maden'||y==='hesap')S.yt=y;const t=localStorage.getItem('kasa.tab');if(t&&['ozet','alacak','harcama','kart','yatirim','fon','maden','hesap','gecmis'].includes(t))S.tab=t==='fon'||t==='maden'||t==='hesap'?(S.yt=t,'yatirim'):t}catch(e){}
+S.yt='hesap';try{const gm=sessionStorage.getItem('kasa.month');if(/^\d{4}-\d\d$/.test(gm||''))S.month=gm}catch(e){}try{const y=localStorage.getItem('kasa.yt');if(y==='fon'||y==='maden'||y==='hesap')S.yt=y;const t=sessionStorage.getItem('kasa.tab');if(t&&['ozet','alacak','harcama','kart','yatirim','fon','maden','hesap','gecmis'].includes(t))S.tab=t==='fon'||t==='maden'||t==='hesap'?(S.yt=t,'yatirim'):t}catch(e){}
 let db=null;
 // Android uygulamasının (APK) içinde açıldıysa telefonla konuşan köprü; tarayıcıda null
 const NATIVE=window.OktanNative||null,APP_LOGIN=/[?&]app-login=1/.test(location.search);
@@ -1428,7 +1428,7 @@ const physValue=()=>S.hold.filter(h=>h.src!=='fiba').reduce((a,h)=>a+(holdValue(
 function holdValue(h){const src=h.src==='fiba'?S.fiba:S.harem;const p=(src.items||{})[h.prod];return p&&p.alis?h.qty*p.alis:null}
 
 /* ---------- render ---------- */
-function setTab(t){if(t==='fon'||t==='maden'||t==='hesap'){S.yt=t;t='yatirim'}if(t!=='gecmis')S.prevTab=t;S.tab=t;try{localStorage.setItem('kasa.tab',t);localStorage.setItem('kasa.yt',S.yt)}catch(e){}
+function setTab(t){if(t==='fon'||t==='maden'||t==='hesap'){S.yt=t;t='yatirim'}if(t!=='gecmis')S.prevTab=t;S.tab=t;try{sessionStorage.setItem('kasa.tab',t);localStorage.setItem('kasa.yt',S.yt)}catch(e){}
   $$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
   $$('[data-ytab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ytab===S.yt));
   $$('[data-panel]').forEach(p=>p.hidden=!(p.dataset.panel===t||(t==='yatirim'&&(p.dataset.panel===S.yt||(WIDE.matches&&(p.dataset.panel==='fon'||p.dataset.panel==='maden'||p.dataset.panel==='hesap'))))));
