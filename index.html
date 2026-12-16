@@ -22,6 +22,7 @@
 if(t==='light'||t==='dark')r.setAttribute('data-theme',t);if(a&&a!=='yesil')r.setAttribute('data-accent',a)}catch(e){}})();
 </script>
 <script src="config.js"></script>
+<script src="ekstre.js?v=113"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -272,6 +273,7 @@ form.inner{display:grid;gap:12px;padding:14px 16px}
 .imdup{grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px}
 .imdup b{font-weight:600}.imdup.x b{color:var(--neg)}.imdup.n b{color:var(--gold)}
 .imdup label{display:flex;gap:6px;align-items:center;font-weight:600;cursor:pointer}
+.spchk{margin:8px 0 0;font-size:13.5px;font-weight:600}.spchk .ok{color:var(--pos)}.spchk .no{color:var(--neg)}
 .imdup input{width:auto!important;padding:0!important}
 .imdupbar{margin:0;padding:10px 16px;font-size:13px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--gold) 12%,transparent)}
 .imdupbar.x{background:color-mix(in srgb,var(--neg) 10%,transparent)}
@@ -770,7 +772,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
     <div id="spAddBox" class="inner">
       <div class="tabs" role="tablist" aria-label="Harcama ekleme">
         <button type="button" role="tab" data-sptab="manual" aria-selected="true">Harcama ekle</button>
-        <button type="button" role="tab" data-sptab="photo" aria-selected="false" id="spPhotoTab" hidden>Fotoğraf / PDF’ten ekle</button>
+        <button type="button" role="tab" data-sptab="photo" aria-selected="false" id="spPhotoTab">Fotoğraf / PDF’ten ekle</button>
       </div>
       <form class="inner" id="spForm" data-sppane="manual">
       <div class="grid">
@@ -804,7 +806,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
         <button class="btn ghost" type="button" id="spStop" hidden>Durdur</button>
         <div class="msg" id="spImMsg"></div>
       </div>
-      <div class="pad" id="spPayBar" hidden><label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Nereden ödendi <select id="spImPay" class="spcat" style="margin:0"></select></label><p class="hint" id="spStmtInfo" style="margin:8px 0 0" hidden></p></div>
+      <div class="pad" id="spPayBar" hidden><label class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Nereden ödendi <select id="spImPay" class="spcat" style="margin:0"></select></label><p id="spChk" class="spchk" hidden></p><p class="hint" id="spStmtInfo" style="margin:8px 0 0" hidden></p></div>
       <div id="spRev" class="list"></div>
       <div class="pad" id="spRevFoot" hidden style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)">
         <button class="btn" type="button" id="spAddAll">Hepsini ekle</button>
@@ -1163,7 +1165,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       <p class="hint">Seçimin bu cihazda saklanır.</p>
     </div>
     <form class="box setf" id="aiForm" data-setpane="ai" hidden>
-      <p class="hint">Ekstre fotoğraflarını ve PDF'lerini okumak için ücretsiz Gemini API anahtarı gerekir. Anahtarı <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden alıp buraya yapıştır. Anahtar yalnızca senin hesabının okuyabildiği veritabanı kaydında saklanır.</p>
+      <p class="hint">Garanti ve Akbank ekstre PDF'leri anahtarsız okunur. Fotoğraflar ve diğer bankalar için ücretsiz Gemini API anahtarı gerekir. Anahtarı <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden alıp buraya yapıştır. Anahtar yalnızca senin hesabının okuyabildiği veritabanı kaydında saklanır.</p>
       <div class="grid">
         <label class="f"><span>Gemini API anahtarı</span><input id="aiKey" type="password" autocomplete="off" placeholder="AQ.… ya da AIza…"></label>
         <label class="f"><span>Model (boş bırakabilirsin; yedek için virgülle: model1, model2)</span><input id="aiModel" autocomplete="off" placeholder="gemini-flash-latest"></label>
@@ -1201,7 +1203,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 112 · 10 Ara 18:45</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 113 · 16 Ara 23:15</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2530,7 +2532,7 @@ document.addEventListener('change',async e=>{const s=e.target.closest('[data-spp
 document.addEventListener('change',async e=>{const s=e.target.closest('[data-sptype]');if(!s||!db)return;const x=S.sp.find(v=>v.id===s.dataset.sptype);const r=s.value==='iade';if(!x||!!x.refund===r)return;
   s.disabled=true;try{await db.collection('spend').doc(x.id).set({...stripId(x),refund:r})}catch(err){showBanner(errText(err));s.value=x.refund?'iade':''}finally{s.disabled=false}});
 /* ---------- photo import ---------- */
-let spAI=null,spRows=[],spCtl=null,spStmt=null;
+let spAI=null,spRows=[],spCtl=null,spStmt=null,spChk=[];
 /* Gemini adapter: same shape the importer expects ({s.json(prompt,{images,signal})}, lim.images.maxCount) */
 const AI_LIM={images:{maxCount:10,mediaTypes:['image/jpeg','image/png','image/webp','image/heic','image/heif']}};
 function aiErr(code,msg){const e=new Error(msg||code);e.code=code;return e}
@@ -2615,8 +2617,8 @@ const geminiSampler={lastModel:'',async json(prompt,opts={}){
   if(partial&&partial.length){geminiSampler.lastModel=partialModel;return partial}
   if(partial&&!lastErr)return partial;
   throw lastErr||aiErr('busy')}};
-function syncAI(){const on=!!(S.ai.geminiKey||'').trim();spAI=on?{s:geminiSampler,lim:AI_LIM}:null;$('#spPhotoTab').hidden=!on;
-  $('#spFile').accept='image/*,application/pdf,.pdf';if(!on&&$('#spPhotoTab').getAttribute('aria-selected')==='true')setSpTab('manual')}
+function syncAI(){const on=!!(S.ai.geminiKey||'').trim();spAI=on?{s:geminiSampler,lim:AI_LIM}:null;$('#spPhotoTab').hidden=false;
+  $('#spFile').accept='image/*,application/pdf,.pdf'}
 function setSpTab(t){$$('[data-sptab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.sptab===t));$$('[data-sppane]').forEach(p=>p.hidden=p.dataset.sppane!==t)}
 function goCat(k){const ce=$('#fCat');if(![...ce.options].some(o=>o.value===k)){const o=document.createElement('option');o.value=o.textContent=k;ce.appendChild(o)}ce.value=k;$('#spListFold').open=true;render();const tg=$('#spListFold'),hh=(document.querySelector('header')||{}).offsetHeight||0;window.scrollTo({top:tg.getBoundingClientRect().top+window.scrollY-hh-8,behavior:'smooth'})}
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-gocat]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goCat(g.dataset.gocat)}});
@@ -2636,11 +2638,15 @@ function computeDups(){const pay=$('#spImPay').value||'';const used=new Set();
   const mx=live.reduce((a,r)=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&r.date.slice(0,7)>a?r.date.slice(0,7):a,mk(today));
   const cands=expandSp(addM(mx,1)).filter(x=>String(x.pay||'')===pay&&(!x.virt||x.tkv));
   for(const r of live)r.dup=null;
+  /* Akbank taksiti eskiden ilk alışveriş tarihiyle kaydedildiyse: aynı taksit, yanlış ay. Eklenmez, eski kaydın tarihi düzeltilir. */
+  for(const r of live){if(!r.ilk||!r.tk)continue;const c=Math.round((parseNum(r.amountTxt)||0)*100);
+    const ex=cands.find(x=>!x.virt&&!used.has(x.id)&&!x.refund&&Math.round(x.amount*100)===c&&x.date===r.ilk&&(t=>t&&t.i===r.tk.i&&t.n===r.tk.n)(tkOf(x)));
+    if(ex){used.add(ex.id);r.dup={lvl:'x',ex,fix:true}}}
   for(const tol of [0,2])for(const r of live){if(r.dup||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))continue;
     const c=Math.round((parseNum(r.amountTxt)||0)*100);if(!(c>0))continue;
-    const ex=cands.find(x=>!used.has(x.id)&&Math.round(x.amount*100)===c&&!!x.refund===(r.type==='iade')&&dayDiff(x.date,r.date)<=tol);
+    const ex=cands.find(x=>!used.has(x.id)&&!(r.stop&&x.virt)&&Math.round(x.amount*100)===c&&!!x.refund===(r.type==='iade')&&dayDiff(x.date,r.date)<=tol);
     if(ex){used.add(ex.id);r.dup={lvl:tol===0?'x':'n',ex}}}
-  for(const r of live)if(!r.skipSet)r.skip=!!(r.dup&&r.dup.lvl==='x')}
+  for(const r of live)if(!r.skipSet)r.skip=!!r.why||!!(r.dup&&r.dup.lvl==='x')}
 function spRowHtml(r,i){const d=r.dup;
   return `<div class="imrow${d?(d.lvl==='x'?' dupx':' dupn'):''}${r.skip?' skipped':''}" data-im="${i}">
     <input type="date" data-f="date" value="${esc(r.date)}" aria-label="Tarih">
@@ -2650,8 +2656,9 @@ function spRowHtml(r,i){const d=r.dup;
     <select data-f="nm" aria-label="Kimin harcaması">${ownOpts(r.nm||'')}</select>
     <select data-f="type" aria-label="Tür"><option value=""${r.type==='iade'?'':' selected'}>Harcama</option><option value="iade"${r.type==='iade'?' selected':''}>İade</option></select>
     <button class="del" type="button" data-imdel="${i}" aria-label="Satırı çıkar">✕</button>
-    ${r.tk?`<div class="imdup"><span>Taksit ${r.tk.i}/${r.tk.n}${r.tk.i<r.tk.n?' · kalan taksitler gelecek aylara kendiliğinden eklenecek':''}</span></div>`:''}
-    ${d?`<div class="imdup ${d.lvl}"><span><b>${d.lvl==='x'?'Zaten kayıtlı':'Olası kopya'}</b> · ${esc(dmyS(d.ex.date))}${d.ex.note?' · '+esc(d.ex.note):''} · ${money(d.ex.amount)}${d.ex.virt?` · taksit ${d.ex.tk.i}/${d.ex.tk.n}, kendiliğinden eklenmişti`:(r.tk&&!d.ex.tk?` · taksit bilgisi (${r.tk.i}/${r.tk.n}) bu kayda işlenecek`:'')}</span><label><input type="checkbox" data-f="skip"${r.skip?' checked':''}> Atla (ekleme)</label></div>`:''}</div>`}
+    ${r.tk?`<div class="imdup"><span>Taksit ${r.tk.i}/${r.tk.n}${r.stop?' · iade edilmiş, kalan taksitler eklenmeyecek':r.tk.i<r.tk.n?' · kalan taksitler gelecek aylara kendiliğinden eklenecek':''}</span></div>`:''}
+    ${r.why&&!d?`<div class="imdup n"><span><b>${esc(r.why)}</b> · Kredi bölümünde takip ediyorsan ekleme</span><label><input type="checkbox" data-f="skip"${r.skip?' checked':''}> Atla (ekleme)</label></div>`:''}
+    ${d?`<div class="imdup ${d.lvl}"><span><b>${d.lvl==='x'?'Zaten kayıtlı':'Olası kopya'}</b> · ${esc(dmyS(d.ex.date))}${d.ex.note?' · '+esc(d.ex.note):''} · ${money(d.ex.amount)}${d.fix?` · tarihi ${esc(dmyS(r.date))} olarak düzeltilecek`:d.ex.virt?` · taksit ${d.ex.tk.i}/${d.ex.tk.n}, kendiliğinden eklenmişti`:(r.tk&&!d.ex.tk?` · taksit bilgisi (${r.tk.i}/${r.tk.n}) bu kayda işlenecek`:'')}</span><label><input type="checkbox" data-f="skip"${r.skip?' checked':''}> Atla (ekleme)</label></div>`:''}</div>`}
 function renderSpRev(){
   const live=spRows.filter(r=>!r.gone);computeDups();
   const dups=live.filter(r=>r.dup),nx=dups.filter(r=>r.dup.lvl==='x').length;
@@ -2663,6 +2670,7 @@ function renderSpRev(){
     else html+=spRows.map((r,i)=>r.gone?'':spRowHtml(r,i)).join('')}
   $('#spRev').innerHTML=html;
   const any=live.length||(spStmt&&!spStmt.conflict);
+  $('#spChk').hidden=!spChk.length;$('#spChk').innerHTML=spChk.map(k=>k.borc===null?`<div class="no">${esc(k.banka)}: ekstre toplamı bulunamadı, satırları kontrol et</div>`:k.ok?`<div class="ok">✓ ${esc(k.banka)} dönem borcuyla tutuyor · ${money(k.borc)}</div>`:`<div class="no">⚠ ${esc(k.banka)} dönem borcu ${money(k.borc)}, okunan ${money(k.net)} · fark ${money(Math.abs(k.borc-k.net))}</div>`).join('');
   $('#spRevFoot').hidden=!any;$('#spPayBar').hidden=!any;
   renderSpSum();
 }
@@ -2697,7 +2705,7 @@ async function saveStmtDates(p,st){const col=db.collection('statements');let und
     const u0=undo;undo=async()=>{await col.doc(nid).delete();await u0()}}
   return undo}
 $('#spRev').addEventListener('click',e=>{const b=e.target.closest('[data-imdel]');if(!b)return;spRows[+b.dataset.imdel].gone=true;renderSpRev()});
-$('#spClear').addEventListener('click',()=>{spRows=[];spStmt=null;renderSpRev();$('#spImMsg').textContent=''});
+$('#spClear').addEventListener('click',()=>{spRows=[];spStmt=null;spChk=[];renderSpRev();$('#spImMsg').textContent=''});
 $('#spStop').addEventListener('click',()=>spCtl&&spCtl.abort());
 const spErr={timeout:'Gemini zamanında cevap vermedi (denenen modellerin hiçbiri). Biraz sonra tekrar dene.',not_granted:'Önce sağ üstteki ⚙ Ayarlar → Fotoğraf bölümüne Gemini API anahtarını gir.',bad_key:'Gemini API anahtarı geçersiz. Sağ üstteki ⚙ Ayarlar → Fotoğraf bölümünden kontrol et.',no_model:'Gemini modeli bulunamadı. ⚙ Ayarlar → Fotoğraf bölümünde model alanını boş bırakmayı dene.',
   image_rejected:'Bu dosya okunamadı. Başka bir fotoğraf dene (JPEG/PNG).',rate_limited:'Gemini ücretsiz kullanım sınırına ulaşıldı. Bir dakika sonra (ya da yarın) tekrar dene.',refused:'Bu fotoğraf işlenemedi. Başka bir fotoğraf dene.',
@@ -2720,28 +2728,40 @@ function pdfTextOk(text){const t=text.replace(/---.*---/g,'').replace(/\s/g,'');
   const good=(t.match(/[A-Za-z0-9ÇĞİÖŞÜçğıöşü.,:\/()\-+*%]/g)||[]).length/t.length;
   return good>=.85&&/\d{1,2}[\/.]\d{1,2}[\/.]\d{4}/.test(text)}
 async function readPdf(file,maxImgs){const L=await loadPdfJs();const doc=await openPdf(L,file);
-  let text='';const n=Math.min(doc.numPages,15);
-  for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();
+  let text='';const n=Math.min(doc.numPages,15),pgs=[];
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();pgs.push(tc.items.map(t=>({s:t.str,x:t.transform[4],r:t.transform[4]+t.width,y:Math.round(t.transform[5])})));
     const lines={};for(const it of tc.items){const y=Math.round(it.transform[5]);(lines[y]=lines[y]||[]).push(it)}
     text+=`\n--- Sayfa ${i} ---\n`+Object.keys(lines).sort((a,b)=>b-a).map(y=>lines[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(t=>t.str).join(' ')).join('\n')}
+  {let e=null;try{e=window.EKSTRE&&EKSTRE.oku(pgs)}catch(err){console.error(err)}if(e)return {ekstre:e}}
   if(pdfTextOk(text))return {text:text.slice(0,120000)};
   const imgs=[];for(let i=1;i<=Math.min(doc.numPages,maxImgs);i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1.6});
     const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
     imgs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
   return {imgs}}
 ['#spCam','#spGal','#spFile'].forEach(id=>$(id).addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';spHandle(all)}));
-async function spHandle(all){if(!all.length||!spAI)return;if(spCtl)return;$('#spAddFold').open=true;setSpTab('photo');
-  const msg=$('#spImMsg');msg.className='msg';const maxI=spAI.lim.images.maxCount;
+/* Tanınan banka ekstresi: yapay zekâya gitmeden listeye eklenir; okunan toplam bankanın dönem borcuyla karşılaştırılır */
+function addEkstre(e){const kat=EKSTRE.kategori(S.sp.filter(x=>!NOT_MINE.has(x.cat)),SP_CATS.filter(c=>!NOT_MINE.has(c)));
+  const st=readStmtDates([e.stmt],isoToday());if(st)spStmt=spStmt&&(st.conflict||spStmt.conflict||st.due!==spStmt.due)?{conflict:true}:st;
+  spChk.push({banka:e.banka,net:e.net/100,borc:e.borc===null?null:e.borc/100,ok:e.tutar});
+  /* Aynı ekstrede hem alınıp hem iade edilen taksit: seri bu ayda biter, kalan taksitler gelecek aylara yazılmaz */
+  const iade=e.rows.filter(r=>r.iade&&r.tk);
+  for(const r of e.rows){if(r.iade||!r.tk)continue;const k=iade.findIndex(q=>q.c===r.c&&q.note===r.note&&q.tk.i===r.tk.i&&q.tk.n===r.tk.n);if(k>=0){iade.splice(k,1);r.stop=addM(r.date.slice(0,7),1)}}
+  for(const r of e.rows)spRows.push({date:r.date,amountTxt:fmt2(r.c/100),note:r.note.slice(0,60),cat:kat(r.note),type:r.iade?'iade':'',tk:r.iade?null:r.tk,ilk:r.ilk,stop:r.stop||'',why:r.nakit?'Nakit avans':'',skip:!!r.nakit});
+  return e.rows.length}
+async function spHandle(all){if(!all.length||spCtl)return;$('#spAddFold').open=true;setSpTab('photo');
+  const msg=$('#spImMsg');msg.className='msg';const maxI=AI_LIM.images.maxCount;
   spCtl=new AbortController();$('#spStop').hidden=false;
-  let files=[],pdfText='';
+  let files=[],pdfText='',bankN=0;if(!spRows.some(r=>!r.gone)){spChk=[];spStmt=null}
   const pdfs=all.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
   try{if(pdfs.length){msg.textContent='PDF açılıyor…';
-      for(const p of pdfs){const r=await readPdf(p,maxI);if(r.text)pdfText+=r.text;else files.push(...r.imgs)}}}
+      for(const p of pdfs){const r=await readPdf(p,maxI);if(r.ekstre){bankN+=addEkstre(r.ekstre);continue}if(r.text)pdfText+=r.text;else files.push(...r.imgs)}}}
   catch(err){console.error(err);const n=err&&err.name;
     flash(msg,n==='PdfCancelled'?'':n==='PasswordException'?'PDF parolası doğrulanamadı.':err&&err.message==='pdf'?'PDF okuyucu yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.':'PDF açılamadı (dosya bozuk olabilir). Ekran görüntüsü almayı dene.',n!=='PdfCancelled');
     $('#spStop').hidden=true;spCtl=null;return}
   files=[...files,...all.filter(f=>!pdfs.includes(f))].slice(0,maxI);
+  if(bankN){renderSpRev();if(!files.length&&!pdfText){flash(msg,`${bankN} kayıt okundu. Kontrol edip "Hepsini ekle"ye bas.`);$('#spStop').hidden=true;spCtl=null;return}}
   if(!files.length&&!pdfText){flash(msg,'Dosyada okunacak bir şey bulunamadı.',true);$('#spStop').hidden=true;spCtl=null;return}
+  if(!spAI){flash(msg,spErr.not_granted,true);$('#spStop').hidden=true;spCtl=null;return}
   msg.textContent='Okunuyor… (birkaç saniye ile bir dakika sürebilir)';
   const what=[files.length?(files.length>1?'görseller':'görsel'):'',pdfText?'aşağıdaki PDF metni':''].filter(Boolean).join(' ve ');
   const prompt=`Bu ${what} Türkiye'den bir alışveriş fişi, kredi kartı ekstresi veya bankacılık uygulaması hesap/kart hareketleridir.
@@ -2810,25 +2830,26 @@ $('#fClear').addEventListener('click',()=>{$('#fPay').value='';$('#fCat').value=
 $('#spAddAll').addEventListener('click',async()=>{const msg=$('#spImMsg');if(!need(msg))return;
   const live=spRows.filter(r=>!r.gone&&!r.skip);
   const sp=stmtPlan(),st=spStmt;
-  if(!live.length&&!stmtWrites(sp)&&!spRows.some(r=>!r.gone&&r.skip&&r.tk&&r.dup&&!r.dup.ex.virt&&!r.dup.ex.tk)){flash(msg,'Eklenecek satır kalmadı (hepsi atlanacak olarak işaretli).',true);return}
+  if(!live.length&&!stmtWrites(sp)&&!spRows.some(r=>!r.gone&&r.skip&&r.dup&&(r.dup.fix||r.tk&&!r.dup.ex.virt&&!r.dup.ex.tk))){flash(msg,'Eklenecek satır kalmadı (hepsi atlanacak olarak işaretli).',true);return}
   for(const r of live){const a=parseNum(r.amountTxt);if(!(a>0)||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){flash(msg,'Her satırda geçerli bir tarih ve sıfırdan büyük tutar olmalı.',true);return}}
   const b=$('#spAddAll');b.disabled=true;let ok=0;const added=[];
   try{const impPay=$('#spImPay').value,pool=S.sp.map(x=>({...x}));let patched=0;
     for(const r of live){const nid=uid(),amt=Math.round(parseNum(r.amountTxt)*100)/100;let tkf={};
       if(r.tk){const c=tkFindSer(r,impPay,amt,pool);let ser=nid;
         if(c){ser=c.ser||c.id;if(!c.ser&&!c.local){await db.collection('spend').doc(c.id).update({tk:tkOf(c),ser});c.ser=ser}}
-        tkf={tk:r.tk,ser};pool.push({id:nid,local:true,tk:r.tk,ser,note:r.note,amount:amt,pay:impPay})}
+        tkf={tk:r.tk,ser,...(r.stop?{stop:r.stop}:{})};pool.push({id:nid,local:true,tk:r.tk,ser,note:r.note,amount:amt,pay:impPay})}
       added.push(nid);await db.collection('spend').doc(nid).set({amount:amt,cat:r.cat,date:r.date,note:r.note.trim(),pay:impPay,refund:r.type==='iade',...(r.nm?{nm:r.nm}:{}),...tkf,created:Date.now()});r.gone=true;ok++}
     for(const r of spRows){if(r.gone||!r.skip||!r.tk||!r.dup||r.dup.ex.virt||r.dup.ex.tk)continue;const ex=r.dup.ex,amt=ex.amount;
       const c=tkFindSer(r,impPay,amt,pool.filter(y=>y.id!==ex.id));let ser=ex.id;
       if(c){ser=c.ser||c.id;if(!c.ser&&!c.local){await db.collection('spend').doc(c.id).update({tk:tkOf(c),ser});c.ser=ser}}
       await db.collection('spend').doc(ex.id).update({tk:r.tk,ser});patched++}
+    const fixed=[];for(const r of spRows){if(r.gone||!r.skip||!r.dup||!r.dup.fix)continue;await db.collection('spend').doc(r.dup.ex.id).update({date:r.date,...(r.stop?{stop:r.stop}:{})});fixed.push([r.dup.ex.id,r.dup.ex.date])}
     let undoSt=null,stFail='';
     if(stmtWrites(sp))try{undoSt=await saveStmtDates(sp,st)}catch(err){stFail=' Ekstre tarihleri işlenemedi: '+errText(err)}
-    const skippedN=spRows.filter(r=>!r.gone&&r.skip).length;spRows=[];spStmt=null;renderSpRev();
-    const done=[ok?ok+' harcama eklendi'+(skippedN?`, ${skippedN} kopya atlandı`:''):'',patched?patched+' kayda taksit bilgisi işlendi':'',undoSt?'ekstre tarihleri işlendi':''].filter(Boolean).join(' · ');
+    const skippedN=spRows.filter(r=>!r.gone&&r.skip).length;spRows=[];spStmt=null;spChk=[];renderSpRev();
+    const done=[ok?ok+' harcama eklendi'+(skippedN?`, ${skippedN} kopya atlandı`:''):'',patched?patched+' kayda taksit bilgisi işlendi':'',fixed.length?fixed.length+' taksitin ayı düzeltildi':'',undoSt?'ekstre tarihleri işlendi':''].filter(Boolean).join(' · ');
     flash(msg,(done?done+'.':'')+stFail,!!stFail);
-    if(added.length||undoSt)toast(done+'.',async()=>{for(const id of added)await db.collection('spend').doc(id).delete();if(undoSt)await undoSt()},10000)}
+    if(added.length||undoSt||fixed.length)toast(done+'.',async()=>{for(const id of added)await db.collection('spend').doc(id).delete();for(const [id,d] of fixed)await db.collection('spend').doc(id).update({date:d});if(undoSt)await undoSt()},10000)}
   catch(err){renderSpRev();flash(msg,(ok?ok+' harcama eklendi, kalanlar eklenemedi. ':'')+errText(err),true)}finally{b.disabled=false}});
 
 $('#alForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#alMsg');if(!need(msg))return;
