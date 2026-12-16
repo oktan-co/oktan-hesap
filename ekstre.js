@@ -83,6 +83,34 @@ function kategori(past,cats){const tam=new Map(),sz=new Map(),ok=new Set(cats);
     for(const [re,c] of KURAL)if(re.test(k)&&ok.has(c))return c;
     return 'Diğer'}}
 
-const E={oku,kategori,coz,_tablo:EB};
+/* ---- Ekstre ile kayıtları karşılaştır ----
+   bank: oku().rows · app: [{id,date,c(kuruş, iade eksi),note,ic(dönemde mi),virt}]
+   Dönüş: {tutan, eksik:[bank], fazla:[{a,neden}], tarih:[{a,b}], tutar:[{a,b}]}. eksik+fazla+tarih+tutar giderilince dönem toplamı ekstreye eşit olur. */
+function karsilastir(bank,app){
+  const gun=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/864e5,B=bank.map(r=>({r,c:r.iade?-r.c:r.c,w:soz(r.note),a:null})),A=app.map(a=>({a,w:soz(a.note),b:null}));
+  const benzer=(x,y)=>x.w.some(p=>y.w.some(q=>p===q||(p.length>=4&&q.length>=4&&(p.startsWith(q)||q.startsWith(p)))));
+  const al=[];for(const b of B)for(const a of A){if(a.a.c!==b.c)continue;const g=gun(a.a.date,b.r.date),bz=benzer(a,b),ilk=!!b.r.ilk&&a.a.date===b.r.ilk;
+    if(a.a.virt&&a.a.tk&&b.r.tk&&(a.a.tk.i!==b.r.tk.i||a.a.tk.n!==b.r.tk.n))continue;
+    if(a.a.ic?g>31:!(ilk||g<=3||(bz&&g<=31)))continue;if(!a.a.ic&&a.a.virt)continue;
+    al.push({a,b,p:(ilk?3:g)+(bz?0:4)+(a.a.ic?0:6)+(a.a.virt?.5:0)})}
+  for(const {a,b} of al.sort((x,y)=>x.p-y.p))if(!a.b&&!b.a){a.b=b;b.a=a}
+  const tarih=A.filter(a=>a.b&&!a.a.ic).map(a=>({a:a.a,b:a.b.r}));let tutan=A.filter(a=>a.b&&a.a.ic).length;
+  let bos=B.filter(b=>!b.a),kal=A.filter(a=>!a.b&&a.a.ic);
+  /* bankada birkaç satır, sende tek toplam */
+  const tl=c=>(Math.abs(c)/100).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}),gn=d=>d.slice(8)+'.'+d.slice(5,7);
+  const parca=(a,L)=>{const z=L.filter(b=>b.c*a.a.c>0&&gun(b.r.date,a.a.date)<=3&&benzer(a,b));
+    for(let i=0;i<z.length;i++)for(let j=i+1;j<z.length;j++){if(z[i].c+z[j].c===a.a.c)return [z[i],z[j]];for(let k=j+1;k<z.length;k++)if(z[i].c+z[j].c+z[k].c===a.a.c)return [z[i],z[j],z[k]]}return null};
+  for(const a of kal){const p=parca(a,bos);if(p){p.forEach(b=>b.a=a);a.b=p[0];tutan++;bos=bos.filter(b=>!b.a)}}
+  kal=kal.filter(a=>!a.b);
+  const fazla=[];
+  for(const a of kal){const p=parca(a,B.filter(b=>b.a));if(p){a.son='Zaten var: '+p.map(b=>tl(b.c)).join(' + ');continue}
+    const e=B.find(b=>b.a&&b.c===a.a.c&&gun(b.r.date,a.a.date)<=31);if(e)a.son='Aynı tutar '+gn(e.a.a.date)+' tarihinde de var'}
+  const tutar=[],ad=[];for(const a of kal){if(a.son||a.a.virt)continue;for(const b of bos){const o=a.a.c/b.c,g=gun(a.a.date,b.r.date);if(o>.5&&o<2&&g<=5&&benzer(a,b))ad.push({a,b,p:g+Math.abs(1-o)*5})}}
+  for(const {a,b} of ad.sort((x,y)=>x.p-y.p))if(!a.b&&!b.a){a.b=b;b.a=a;tutar.push({a:a.a,b:b.r})}
+  const ser=new Set(tarih.map(t=>t.a.id)); // tarihi düzelince kendiliğinden kalkacak sanal taksitler
+  for(const a of kal)if(!a.b&&!(a.a.virt&&ser.has(a.a.src)))fazla.push({a:a.a,neden:a.son||''});
+  return {tutan,eksik:B.filter(b=>!b.a).map(b=>b.r),fazla,tarih,tutar}}
+
+const E={oku,karsilastir,kategori,coz,_tablo:EB};
 if(typeof module!=='undefined'&&module.exports)module.exports=E;else root.EKSTRE=E;
 })(typeof window!=='undefined'?window:globalThis);

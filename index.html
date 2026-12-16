@@ -22,7 +22,7 @@
 if(t==='light'||t==='dark')r.setAttribute('data-theme',t);if(a&&a!=='yesil')r.setAttribute('data-accent',a)}catch(e){}})();
 </script>
 <script src="config.js"></script>
-<script src="ekstre.js?v=113"></script>
+<script src="ekstre.js?v=114"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -493,6 +493,7 @@ nav svg{display:none}
 .stp-ic{border:1px solid var(--line);font-family:inherit;background:none;color:inherit;border-radius:10px;min-width:40px;height:40px;font-size:20px;cursor:pointer;position:relative;flex:none;padding:0 8px}
 .stp-ic i{position:absolute;top:-6px;right:-6px;background:var(--accent);color:var(--bg,#000);font-style:normal;font-size:11px;border-radius:9px;min-width:18px;height:18px;line-height:18px;text-align:center}
 .stp-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px;background:var(--sunk);border-radius:10px}.stp-sum span{display:flex;flex-direction:column}.stp-sum small{font-size:11px;color:var(--muted)}.stp-sum b{font-size:13px;white-space:nowrap}.stp-sum b{font-variant-numeric:tabular-nums}.stp-sum .ok b{color:var(--pos)}.stp-sum .warn b{color:var(--neg)}
+.kars-b{justify-self:stretch}.kars{display:grid;gap:8px}.kars h3{font-size:14px;margin-top:4px}.kars .box{overflow:hidden}.kars-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.kars .row{grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px}.kars .mini{min-width:56px}.kars .what div,.kars .what small{white-space:normal;overflow:visible;overflow-wrap:anywhere}.kars .mini.neg{color:var(--neg)}
 .stp-th{display:flex;align-items:center;gap:6px;padding:0 4px}.stp-th button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 8px;border-radius:8px;cursor:pointer}.stp-th button:nth-child(2){flex:1;text-align:left}.stp-th button.on{color:var(--accent);background:var(--sunk)}
 .stp-bar input,.stp-sel{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:inherit;padding:0 12px;font:inherit;font-size:14px}
 .stp-sel{max-width:46%;font-size:13px}
@@ -925,7 +926,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
 
   <!-- KARTLAR -->
   <section class="panel" data-panel="kart" hidden>
-    <div id="stPage" hidden></div>
+    <div id="stPage" hidden></div><input id="karsF" type="file" accept="application/pdf,.pdf" hidden>
     <div class="box">
       <div class="flow k3">
         <div><span class="eyebrow">Toplam kart borcu</span><b class="neg" id="kTotal">—</b></div>
@@ -1210,7 +1211,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 113 · 16 Ara 23:05</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 114 · 16 Ara 23:30</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -2182,13 +2183,14 @@ function mono(name){const w=name.trim().split(/\s+/);const b=w[w.length-1]||'?';
 function daysTo(iso){return Math.round((new Date(iso+'T00:00')-new Date(isoToday()+'T00:00'))/864e5)}
 let STEDIT=null,stSw=0;
 try{STEDIT=sessionStorage.getItem('kasa.ste')||null}catch(e){}
-/* Banka dönemi: [önceki kesim günü dahil, bu kesim günü hariç]. Kesim günü işlemi sonraki ekstreye yazılır. Kesim = son ödeme − 10 gün. */
+/* Banka dönemi: [önceki kesim günü dahil, bu kesim günü hariç]. Kesim günü işlemi sonraki ekstreye yazılır; ama PDF'te bu ekstrede yazıyorsa kayıtta kes:true olur ve bu ekstreye sayılır. Kesim = son ödeme − 10 gün. */
 const stCutOf=x=>{if(x.cut)return x.cut;const c=S.cards.find(k=>k.id===x.cardId);return estCut(x.due,c)||isoAdd(x.due,-cardGap(c))};
 function stPeriod(x){const sib=S.st.filter(z=>z.cardId===x.cardId&&z.id!==x.id&&z.due&&z.due<x.due).sort((a,b)=>b.due.localeCompare(a.due))[0];
   const c=S.cards.find(k=>k.id===x.cardId),end=stCutOf(x);
   let start=x.pcut||(sib&&sib.cut)||(c&&c.cutDay>=1?cutOfMonth(c,monthAdd(end.slice(0,7),-1)):'')||(sib?stCutOf(sib):'');if(!start||!(start<end)||Date.parse(end)-Date.parse(start)>40*864e5)start=isoAdd(end,-30);return {start,end}}
+const inPer=(r,p)=>r.date===p.end?!!r.kes:r.date===p.start?!r.kes:r.date>p.start&&r.date<p.end;
 function stSpend(x){const p=stPeriod(x);
-  const rows=expandSp(p.end.slice(0,7)).filter(r=>String(r.pay||'')===x.cardId&&r.date>=p.start&&r.date<p.end).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
+  const rows=expandSp(p.end.slice(0,7)).filter(r=>String(r.pay||'')===x.cardId&&inPer(r,p)).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
   return {...p,rows,tot:Math.round(rows.reduce((a,r)=>a+sgn(r),0)*100)/100}}
 function stUse(id){const x=S.st.find(s=>s.id===id);if(!x||!db||x.paid)return;const sp=stSpend(x),old=stripId(x);if(!(sp.tot>0))return;
   db.collection('statements').doc(id).set({...old,amount:sp.tot,pending:false}).catch(err=>showBanner(errText(err)));
@@ -2242,8 +2244,9 @@ function stpResult(x){const sp=stSpend(x),alBySrc=new Map(S.al.filter(a=>a.src).
 function stpHtml(x){const sp=stSpend(x),id=esc(x.id),cd=S.cards.find(c=>c.id===x.cardId),has=x.amount>0,diff=has?Math.round((x.amount-sp.tot)*100)/100:null,ok=diff!=null&&Math.abs(diff)<.5,td=isoToday();
   const mon=new Date(x.due+'T00:00').toLocaleDateString('tr-TR',{month:'long'});
   const dDef=td>=sp.start&&td<sp.end?td:isoAdd(sp.end,-1);
-  return `<div class="stp-h"><button type="button" class="stp-ic" data-stpback aria-label="Geri">←</button><div><b>${esc(mon)} ekstresi · ${esc(cd?cd.name:'Silinmiş kart')}</b><small>${dayMon(sp.start)} – ${dayMon(isoAdd(sp.end,-1))} · son ödeme ${dayMon(x.due)}</small></div><button type="button" class="stp-ic" data-stpadd aria-label="Harcama ekle">+</button><button type="button" class="stp-ic" data-stpset aria-label="Ekstre ayarları">⚙</button></div>
+  return `<div class="stp-h"><button type="button" class="stp-ic" data-stpback aria-label="Geri">←</button><div><b>${esc(mon)} ekstresi · ${esc(cd?cd.name:'Silinmiş kart')}</b><small>${dayMon(sp.start)} – ${dayMon(sp.end)} · son ödeme ${dayMon(x.due)}</small></div><button type="button" class="stp-ic" data-stpadd aria-label="Harcama ekle">+</button><button type="button" class="stp-ic" data-stpset aria-label="Ekstre ayarları">⚙</button></div>
   <div class="stp-sum"><span><small>Harcama</small><b>${money(sp.tot)}</b></span><span><small>Ekstre</small><b>${has?money(x.amount):'—'}</b></span><span class="${diff==null?'':ok?'ok':'warn'}"><small>Fark</small><b>${diff==null?'—':ok?'✓':(diff>0?'+':'−')+money(Math.abs(diff))}</b></span></div>
+  ${karsHtml(x,sp,ok)}
   ${STEDIT===x.id?stEditHtml(x)+(!x.paid&&sp.tot>0&&!ok?`<button type="button" class="btn ghost" data-stuse="${id}">Harcama toplamını ekstre tutarı yap (${money(sp.tot)})</button>`:''):''}
   ${STP.add?`<form class="stp-panel" id="stpForm"><div class="grid">
     <label class="f"><span>Tutar (₺)</span><input name="amt" class="num" inputmode="decimal" placeholder="0,00" required></label>
@@ -2256,6 +2259,39 @@ function stpHtml(x){const sp=stSpend(x),id=esc(x.id),cd=S.cards.find(c=>c.id===x
     <button class="btn" type="submit">Ekle</button><div class="msg"></div></form>`:''}
   <div class="stp-bar"><input id="stpQ" type="search" value="${esc(STP.q)}" placeholder="Harcama ara" aria-label="Harcama ara"></div>
   <div id="stpResult">${stpResult(x)}</div>`}
+/* ---------- ekstreyi PDF ile karşılaştır ---------- */
+let KARS=null;try{KARS=JSON.parse(sessionStorage.getItem('kasa.kars')||'null')}catch(e){}
+const karsSave=()=>{try{KARS?sessionStorage.setItem('kasa.kars',JSON.stringify(KARS)):sessionStorage.removeItem('kasa.kars')}catch(e){}};
+function karsCalc(x){const p=stPeriod(x),mx=p.end.slice(0,7);
+  const app=expandSp(mx).filter(r=>String(r.pay||'')===x.cardId&&(inPer(r,p)||!r.virt)).map(r=>({id:r.id,src:r.src,virt:r.virt||'',date:r.date,c:Math.round(sgn(r)*100),note:r.note||r.cat,tk:tkOf(r),ic:inPer(r,p)}));
+  return EKSTRE.karsilastir(KARS.rows,app)}
+function karsHtml(x,sp,ok){if(!window.EKSTRE)return '';
+  if(!KARS||KARS.st!==x.id)return ok?'':`<button type="button" class="btn ghost kars-b" data-kars>Ekstre PDF'iyle karşılaştır</button><div class="msg" id="karsMsg" hidden></div>`;
+  const k=KARS.sonuc=karsCalc(x),n=k.eksik.length+k.fazla.length+k.tarih.length+k.tutar.length,al=new Set(S.al.filter(a=>a.src).map(a=>a.src));
+  const row=(d,ad,alt,c,bt,v,i,neg)=>`<div class="row"><div class="date"><b>${d.slice(8)}</b>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(new Date(d+'T00:00'))}</div><div class="what"><div>${esc(ad)}</div>${alt?`<small>${alt}</small>`:''}</div><div class="amt">${c<0?'+':''}${money(Math.abs(c)/100)}</div><button type="button" class="mini${neg?' neg':''}" data-kr="${v}" data-i="${i}">${bt}</button></div>`;
+  const sec=(t,h)=>h?`<h3>${t}</h3><div class="box">${h}</div>`:'';
+  const alT=a=>al.has(a.id)?' · Alacakta':'';
+  return `<div class="kars"><div class="kars-h"><b>${n?`${n} farklı · ${k.tutan} tutuyor`:`<span class="pos">✓ Hepsi ekstreyle aynı</span>`}</b><button type="button" class="linkbtn" data-karsx>Kapat</button></div>
+  ${sec('Ekstrede var, sende yok',k.eksik.map((b,i)=>row(b.date,b.note,[b.tk?`Taksit ${b.tk.i}/${b.tk.n}`:'',b.iade?'İade':'',b.nakit?'Kredi bölümünde takip ediyorsan ekleme':''].filter(Boolean).join(' · '),b.iade?-b.c:b.c,'Ekle','eksik',i)).join(''))}
+  ${sec('Sende var, ekstrede yok',k.fazla.map(({a,neden},i)=>row(a.date,a.note,esc(neden||(a.virt?'Kendiliğinden eklenen taksit':''))+alT(a),a.c,a.virt?'Atla':'Sil','fazla',i,true)).join(''))}
+  ${sec('Tutarı farklı',k.tutar.map(({a,b},i)=>row(a.date,a.note,`Sende ${money(Math.abs(a.c)/100)} · bankada ${money(b.c/100)}`+alT(a),b.iade?-b.c:b.c,'Düzelt','tutar',i)).join(''))}
+  ${sec('Dönemin dışında kalmış',k.tarih.map(({a,b},i)=>row(b.date,a.note,a.date===b.date?'Kesim günü, bu ekstreye alınacak':`Sende ${dmyS(a.date)} · bankada ${dmyS(b.date)}`,a.c,'Düzelt','tarih',i)).join(''))}</div>`}
+async function karsYukle(f){const x=S.st.find(z=>z.id===STPAGE),say=(t,err)=>{const m=$('#karsMsg');if(m){m.hidden=false;m.textContent=t;m.className='msg'+(err?' err':'')}};if(!f||!x)return;say('PDF okunuyor…');
+  let e;try{e=(await readPdf(f,0)).ekstre}catch(err){console.error(err);if(err&&err.name==='PdfCancelled'){say('');return}say('PDF açılamadı.',true);return}
+  if(!e){say('Bu PDF tanınmadı. Şimdilik Garanti ve Akbank ekstreleri karşılaştırılabiliyor.',true);return}
+  if(e.stmt.due&&Math.abs(Date.parse(e.stmt.due)-Date.parse(x.due))/864e5>6){say(`Bu PDF başka döneme ait (son ödeme ${dmyS(e.stmt.due)}).`,true);return}
+  if(!e.tutar){say('PDF tam okunamadı (satırlar dönem borcuyla tutmuyor), karşılaştırılmadı.',true);return}
+  taksitDur(e.rows);KARS={st:x.id,cut:e.stmt.cut,rows:e.rows};karsSave();render()}
+$('#karsF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';karsYukle(f)});
+async function karsYap(v,i){const x=S.st.find(z=>z.id===STPAGE);if(!x||!db||!KARS||!KARS.sonuc)return;const it=(KARS.sonuc[v]||[])[i];if(!it)return;const C=db.collection('spend'),kes=d=>d===stPeriod(x).end;
+  if(v==='eksik'){const nid=uid(),amt=it.c/100;let tkf={};
+    if(it.tk&&!it.iade){const c=tkFindSer(it,x.cardId,amt,S.sp);let ser=nid;if(c){ser=c.ser||c.id;if(!c.ser)await C.doc(c.id).update({tk:tkOf(c),ser})}tkf={tk:it.tk,ser,...(it.stop?{stop:it.stop}:{})}}
+    const kat=EKSTRE.kategori(S.sp.filter(y=>!NOT_MINE.has(y.cat)),SP_CATS.filter(c=>!NOT_MINE.has(c)));
+    await C.doc(nid).set({amount:amt,cat:kat(it.note),date:it.date,note:it.note.slice(0,60),pay:x.cardId,refund:!!it.iade,...(kes(it.date)?{kes:true}:{}),...tkf,created:Date.now()});toast('Harcama eklendi.',()=>C.doc(nid).delete());return}
+  const a=v==='fazla'?it.a:it.a,o=S.sp.find(y=>y.id===(a.virt?a.src:a.id));if(!o)return;const old=stripId(o),geri=()=>C.doc(o.id).set(old);
+  if(v==='fazla'){if(a.virt){await C.doc(o.id).set({...old,skip:[...(old.skip||[]),a.virt]});toast('Bu ayın taksiti atlandı.',geri)}else{await C.doc(o.id).delete();toast('Harcama silindi.',geri)}return}
+  if(v==='tutar'){await C.doc(o.id).set({...old,amount:it.b.c/100});toast('Tutar düzeltildi.',geri);return}
+  const nw={...old,date:it.b.date};if(kes(nw.date))nw.kes=true;else delete nw.kes;if(it.b.stop)nw.stop=it.b.stop;await C.doc(o.id).set(nw);toast('Bu ekstreye alındı.',geri)}
 function renderStPage(){const sec=document.querySelector('[data-panel=kart]'),box=$('#stPage');if(!sec||!box)return;
   const x=STPAGE&&S.st.find(z=>z.id===STPAGE&&z.due);
   if(!x){if(STPAGE&&S.st.length){STPAGE=null;STEDIT=null;stpSave()}sec.classList.remove('stp');box.hidden=true;return}
@@ -2269,6 +2305,9 @@ function stpRefreshList(){const x=STPAGE&&S.st.find(z=>z.id===STPAGE);if(!x)retu
    });
  pg.addEventListener('click',e=>{const c=e.target.closest.bind(e.target);
    if(c('[data-stpback]')){stpClose();return}
+   if(c('[data-kars]')){$('#karsF').click();return}
+   if(c('[data-karsx]')){KARS=null;karsSave();render();return}
+   const kr=c('[data-kr]');if(kr){kr.disabled=true;karsYap(kr.dataset.kr,+kr.dataset.i).catch(err=>{showBanner(errText(err));render()});return}
    if(c('[data-stpset]')){STEDIT=STEDIT===STPAGE?null:STPAGE;render();return}
    const so=c('[data-stpsort]');if(so){const k=so.dataset.stpsort;if(STP.k===k)STP.d=-STP.d;else{STP.k=k;STP.d=1}stpRefreshList();return}
    if(c('[data-stpadd]')){STP.add=!STP.add;stpSave();render();return}});
@@ -2746,14 +2785,15 @@ async function readPdf(file,maxImgs){const L=await loadPdfJs();const doc=await o
     imgs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
   return {imgs}}
 ['#spCam','#spGal','#spFile'].forEach(id=>$(id).addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';spHandle(all)}));
+/* Aynı ekstrede hem alınıp hem iade edilen taksit: seri bu ayda biter, kalan taksitler gelecek aylara yazılmaz */
+function taksitDur(rows){  const iade=rows.filter(r=>r.iade&&r.tk);
+  for(const r of rows){if(r.iade||!r.tk)continue;const k=iade.findIndex(q=>q.c===r.c&&q.note===r.note&&q.tk.i===r.tk.i&&q.tk.n===r.tk.n);if(k>=0){iade.splice(k,1);r.stop=addM(r.date.slice(0,7),1)}}}
 /* Tanınan banka ekstresi: yapay zekâya gitmeden listeye eklenir; okunan toplam bankanın dönem borcuyla karşılaştırılır */
 function addEkstre(e){const kat=EKSTRE.kategori(S.sp.filter(x=>!NOT_MINE.has(x.cat)),SP_CATS.filter(c=>!NOT_MINE.has(c)));
   const st=readStmtDates([e.stmt],isoToday());if(st)spStmt=spStmt&&(st.conflict||spStmt.conflict||st.due!==spStmt.due)?{conflict:true}:st;
   spChk.push({banka:e.banka,net:e.net/100,borc:e.borc===null?null:e.borc/100,ok:e.tutar});
-  /* Aynı ekstrede hem alınıp hem iade edilen taksit: seri bu ayda biter, kalan taksitler gelecek aylara yazılmaz */
-  const iade=e.rows.filter(r=>r.iade&&r.tk);
-  for(const r of e.rows){if(r.iade||!r.tk)continue;const k=iade.findIndex(q=>q.c===r.c&&q.note===r.note&&q.tk.i===r.tk.i&&q.tk.n===r.tk.n);if(k>=0){iade.splice(k,1);r.stop=addM(r.date.slice(0,7),1)}}
-  for(const r of e.rows)spRows.push({date:r.date,amountTxt:fmt2(r.c/100),note:r.note.slice(0,60),cat:kat(r.note),type:r.iade?'iade':'',tk:r.iade?null:r.tk,ilk:r.ilk,stop:r.stop||'',why:r.nakit?'Nakit avans':'',skip:!!r.nakit});
+  taksitDur(e.rows);
+  for(const r of e.rows)spRows.push({date:r.date,amountTxt:fmt2(r.c/100),note:r.note.slice(0,60),cat:kat(r.note),type:r.iade?'iade':'',tk:r.iade?null:r.tk,ilk:r.ilk,stop:r.stop||'',why:r.nakit?'Nakit avans':'',skip:!!r.nakit,kes:r.date===e.stmt.cut});
   return e.rows.length}
 async function spHandle(all){if(!all.length||spCtl)return;$('#spAddFold').open=true;setSpTab('photo');
   const msg=$('#spImMsg');msg.className='msg';const maxI=AI_LIM.images.maxCount;
@@ -2845,7 +2885,7 @@ $('#spAddAll').addEventListener('click',async()=>{const msg=$('#spImMsg');if(!ne
       if(r.tk){const c=tkFindSer(r,impPay,amt,pool);let ser=nid;
         if(c){ser=c.ser||c.id;if(!c.ser&&!c.local){await db.collection('spend').doc(c.id).update({tk:tkOf(c),ser});c.ser=ser}}
         tkf={tk:r.tk,ser,...(r.stop?{stop:r.stop}:{})};pool.push({id:nid,local:true,tk:r.tk,ser,note:r.note,amount:amt,pay:impPay})}
-      added.push(nid);await db.collection('spend').doc(nid).set({amount:amt,cat:r.cat,date:r.date,note:r.note.trim(),pay:impPay,refund:r.type==='iade',...(r.nm?{nm:r.nm}:{}),...tkf,created:Date.now()});r.gone=true;ok++}
+      added.push(nid);await db.collection('spend').doc(nid).set({amount:amt,cat:r.cat,date:r.date,note:r.note.trim(),pay:impPay,refund:r.type==='iade',...(r.nm?{nm:r.nm}:{}),...(r.kes?{kes:true}:{}),...tkf,created:Date.now()});r.gone=true;ok++}
     for(const r of spRows){if(r.gone||!r.skip||!r.tk||!r.dup||r.dup.ex.virt||r.dup.ex.tk)continue;const ex=r.dup.ex,amt=ex.amount;
       const c=tkFindSer(r,impPay,amt,pool.filter(y=>y.id!==ex.id));let ser=ex.id;
       if(c){ser=c.ser||c.id;if(!c.ser&&!c.local){await db.collection('spend').doc(c.id).update({tk:tkOf(c),ser});c.ser=ser}}
