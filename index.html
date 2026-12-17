@@ -1211,7 +1211,7 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .45)}
       </div>
       <div class="msg" id="bkMsg"></div>
     </div>
-    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 114 · 16 Ara 23:30</p><!-- her yayında numarayı 1 artır, saati güncelle -->
+    <p class="hint" id="appVer" style="text-align:center;margin:12px 0 4px">Sürüm 115 · 17 Ara 22:36</p><!-- her yayında numarayı 1 artır, saati güncelle -->
   </div>
 </dialog>
 </div>
@@ -1703,7 +1703,7 @@ function renderOzSide(){if(!WIDE.matches)return;renderOzExtra();const td=isoToda
   box.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" height="${Hh}" role="img" aria-label="Son 3 ay ana bakiye"><polyline points="${pts.join(' ')}" class="hl"/><circle cx="${pts[pts.length-1].split(',')[0]}" cy="${pts[pts.length-1].split(',')[1]}" r="4" class="hd"/></svg><p class="hint" style="padding:0 6px">${money(vs[vs.length-1])} · <span class="${d>=0?'pos':'neg'}">${d>=0?'+':'−'}${money(Math.abs(d))}</span></p>`}
 function renderOzExtra(){const M=S.month;
   const L=alFor(M,false);$('#ozAlH').textContent=monthName(M)+' alacaklarım';
-  $('#ozAl').innerHTML=L.length?L.map(o=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto auto"><div class="what"><div>${o.rec?'<span class="chip">Her ay</span>':''}${esc(o.a.name)}</div><small>${o.date?new Date(o.date+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'}):'her an'}</small></div><div class="amt pos">${money(o.amount)}</div>${o.rec?`<button class="del" data-aldone="${esc(o.a.id)}" data-m="${o.m||M}" aria-label="Tahsil edildi">✓</button>`:'<span></span>'}</div>`).join(''):'<div class="empty">Bu ay alacak yok.</div>';
+  $('#ozAl').innerHTML=L.length?[...L].sort((x,y)=>(y.a.created||0)-(x.a.created||0)).map(o=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto auto"><div class="what"><div>${o.rec?'<span class="chip">Her ay</span>':''}${esc(o.a.name)}</div><small>${o.date?new Date(o.date+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'}):'her an'}</small></div><div class="amt pos">${money(o.amount)}</div>${o.rec?`<button class="del" data-aldone="${esc(o.a.id)}" data-m="${o.m||M}" aria-label="Tahsil edildi">✓</button>`:'<span></span>'}</div>`).join(''):'<div class="empty">Bu ay alacak yok.</div>';
   const pv=S.hold.reduce((a,h)=>a+(holdValue(h)||0),0),FP=fundPositions(),open=FP.filter(p=>p.units>1e-9),fv=open.reduce((a,p)=>a+(p.netValue??p.cost),0),tot=pv+fv;
   let mpl=0;for(const h of S.hold){const v=holdValue(h);if(h.cost&&v!=null)mpl+=v-h.cost}const pl=mpl+open.reduce((a,p)=>a+(p.gross==null?0:p.gross-p.taxAmt),0);
   $('#ozYTot').textContent=money(tot);$('#ozYPl').innerHTML=`Kâr/zarar <span class="${pl>=0?'pos':'neg'}">${pl>=0?'+':'−'}${money(Math.abs(pl))}</span>`;
@@ -1989,7 +1989,7 @@ function renderAlacak(M){
   for(const o of L)if(inG(o)){if(!gm.has(o.a.grp))gm.set(o.a.grp,[]);gm.get(o.a.grp).push(o)}
   const U=[];
   for(const g of S.grp){const items=gm.get(g.id)||[];if(!items.length&&!ALSEL)continue;const ds=items.map(x=>x.date).filter(Boolean).sort();
-    U.push({a:{id:g.id,name:g.name,created:g.created||0},grp:true,key:g.id,items,name:g.name,amount:Math.round(items.reduce((t,x)=>t+x.amount,0)*100)/100,date:ds[0]||'',date2:ds[ds.length-1]||'',rec:false})}
+    U.push({a:{id:g.id,name:g.name,created:Math.max(g.created||0,...items.map(x=>x.a.created||0))},grp:true,key:g.id,items:items.sort(alCmp),name:g.name,amount:Math.round(items.reduce((t,x)=>t+x.amount,0)*100)/100,date:ds[0]||'',date2:ds[ds.length-1]||'',rec:false})}
   for(const o of L)if(!inG(o))U.push(o);
   U.sort((x,y)=>(y.grp?1:0)-(x.grp?1:0)||alCmp(x,y));
   if(ALADD){U.length=0;for(const o of L)if(!inG(o))U.push(o);U.sort(alCmp)}
@@ -2074,15 +2074,17 @@ document.addEventListener('change',e=>{const c=e.target.closest('[data-sprepeat]
   if(c.checked){nw.repeat=true;delete nw.stop}else delete nw.repeat;db.collection('spend').doc(x.id).set(nw).catch(err=>showBanner(errText(err)))});
 let ALEDIT=null,ALPEDIT=null,ALGRP=new Set();try{ALGRP=new Set(JSON.parse(sessionStorage.getItem('kasa.alg')||'[]'))}catch(e){}
 /* Excel gibi sıralama: başlığa dokun → o sütuna göre; tekrar dokun → ters. Tarihsizler tarih sıralamasında hep en sonda. */
-let ALSORT={k:'date',d:1};try{const v=JSON.parse(localStorage.getItem('kasa.alsort')||'null');if(v&&['date','name','amount','st'].includes(v.k))ALSORT={k:v.k,d:v.d<0?-1:1}}catch(e){}
+let ALSORT={k:'new',d:-1};try{const v=JSON.parse(localStorage.getItem('kasa.alsort2')||'null');if(v&&['new','date','name','amount','st'].includes(v.k))ALSORT={k:v.k,d:v.d<0?-1:1}}catch(e){}
 function alCmp(x,y){const{k,d}=ALSORT,amt=o=>o.amount??o.a.amount,op=o=>o.open!==false;
-  if(k==='date'){const A=x.date||'',B=y.date||'';if(!A!==!B)return A?-1:1;if(A!==B)return (A<B?-1:1)*d}
+  /* Yeni: en son eklenen üstte; tahsil edilenlerde en son tahsil edilen üstte. */
+  if(k==='new'){const paid=!op(x)&&!op(y),c=paid?(x.date||'').localeCompare(y.date||'')||(x.at||0)-(y.at||0):0;return (c||(x.a.created||0)-(y.a.created||0))*d}
+  else if(k==='date'){const A=x.date||'',B=y.date||'';if(!A!==!B)return A?-1:1;if(A!==B)return (A<B?-1:1)*d}
   else if(k==='name'){const c=x.a.name.localeCompare(y.a.name,'tr');if(c)return c*d}
   else if(k==='amount'){const c=amt(x)-amt(y);if(c)return c*d}
   else if(k==='st'){const c=(op(x)?0:1)-(op(y)?0:1);if(c)return c*d}
   return (x.date||'9').localeCompare(y.date||'9')||(x.a.created||0)-(y.a.created||0)}
-function renderAlSortBar(){$('#alSortBar').innerHTML=[['date','Tarih'],['name','İsim'],['amount','Tutar'],['st','Durum']].map(([k,n])=>`<button type="button" data-alsort="${k}" class="${ALSORT.k===k?'on':''}">${n}${ALSORT.k===k?(ALSORT.d<0?' ↓':' ↑'):''}</button>`).join('')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-alsort]');if(!b)return;const k=b.dataset.alsort;ALSORT=ALSORT.k===k?{k,d:-ALSORT.d}:{k,d:k==='date'?-1:1};try{localStorage.setItem('kasa.alsort',JSON.stringify(ALSORT))}catch(e){}render()});
+function renderAlSortBar(){$('#alSortBar').innerHTML=[['new','Yeni'],['date','Tarih'],['name','İsim'],['amount','Tutar'],['st','Durum']].map(([k,n])=>`<button type="button" data-alsort="${k}" class="${ALSORT.k===k?'on':''}">${n}${ALSORT.k===k?(ALSORT.d<0?' ↓':' ↑'):''}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-alsort]');if(!b)return;const k=b.dataset.alsort;ALSORT=ALSORT.k===k?{k,d:-ALSORT.d}:{k,d:k==='date'||k==='new'?-1:1};try{localStorage.setItem('kasa.alsort2',JSON.stringify(ALSORT))}catch(e){}render()});
 const alPaidBox=(a,date)=>{const id=esc(a.id);return `<div class="fedit"><label class="f"><span>Tahsilat tarihi</span><input type="date" data-alpdate="${id}" value="${esc(date)}"></label><div class="refrow"><button type="button" class="btn ghost neg" data-del="al" data-id="${id}">Tamamen sil</button></div></div>`};
 document.addEventListener('change',e=>{const d=e.target.closest('[data-alpdate]');if(!d||!db||!/^\d{4}-\d\d-\d\d$/.test(d.value))return;const a=S.al.find(x=>x.id===d.dataset.alpdate);if(!a||a.repeat||a.paid===d.value)return;const old=stripId(a);d.blur();
   db.collection('alacak').doc(a.id).set({...old,paid:d.value}).catch(err=>showBanner(errText(err)));toast('Tahsilat tarihi güncellendi.',()=>db.collection('alacak').doc(a.id).set(old))});
@@ -2101,7 +2103,7 @@ function renderAlFilter(){
   const M=mk(today),items=[];
   for(const a of S.al){
     if(a.repeat){for(const m of repLate(a,M))items.push({a,open:true,date:alDay(a,m),m});if(!(a.done&&a.done[M])&&M>=(a.date||isoToday()).slice(0,7))items.push({a,open:true,date:alDay(a,M),m:M});
-      for(const [m,ts] of Object.entries(a.done||{}))if(Number.isFinite(ts))items.push({a,open:false,date:alIso(ts),m})}
+      for(const [m,ts] of Object.entries(a.done||{}))if(Number.isFinite(ts))items.push({a,open:false,date:alIso(ts),at:ts,m})}
     else items.push({a,open:!a.paid,date:a.paid||a.date||''})}
   const L=items.filter(i=>{const a=i.a;
     if(st&&(st==='open')!==i.open)return false;
@@ -2133,7 +2135,7 @@ const alLong=iso=>new Date(iso+'T00:00').toLocaleDateString('tr-TR',{day:'numeri
 function renderAlPaid(){
   const items=[];
   for(const a of S.al){
-    if(a.repeat){for(const [m,ts] of Object.entries(a.done||{}))if(Number.isFinite(ts))items.push({a,rec:true,m,date:alIso(ts)})}
+    if(a.repeat){for(const [m,ts] of Object.entries(a.done||{}))if(Number.isFinite(ts))items.push({a,rec:true,m,date:alIso(ts),at:ts})}
     else if(a.paid)items.push({a,rec:false,date:a.paid})}
   items.forEach(i=>i.open=false);items.sort(alCmp);
   const tot=items.reduce((s,i)=>s+i.a.amount,0);
